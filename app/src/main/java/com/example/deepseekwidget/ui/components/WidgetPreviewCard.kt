@@ -42,9 +42,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -56,6 +58,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.deepseekwidget.R
@@ -202,16 +205,41 @@ fun WidgetPreviewCard(
         if (expanded) 0f else 1f
     }
 
+    val previewCardShadowModifier = if (!colors.isDark) {
+        listOf(
+            Shadow(
+                radius = 16.dp,
+                color = colors.ink,
+                offset = DpOffset(0.dp, 6.dp),
+                alpha = 0.055f,
+            ),
+            Shadow(
+                radius = 3.dp,
+                color = colors.ink,
+                offset = DpOffset(0.dp, 1.dp),
+                alpha = 0.03f,
+            ),
+        ).fold<Shadow, Modifier>(Modifier) { acc, shadowSpec ->
+            acc.dropShadow(
+                shape = LinenCobaltRadius.CardShape,
+                shadow = shadowSpec,
+            )
+        }
+    } else {
+        Modifier
+    }
+
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(cardHeight)
+            .then(previewCardShadowModifier)
             .clip(LinenCobaltRadius.CardShape)
             .background(colors.card)
             .border(
-                1.dp,
-                colors.hairline.copy(alpha = if (colors.isDark) 0.65f else 0.75f),
-                LinenCobaltRadius.CardShape,
+                width = if (colors.isDark) 1.dp else 0.6.dp,
+                color = colors.hairline.copy(alpha = if (colors.isDark) 0.65f else 0.45f),
+                shape = LinenCobaltRadius.CardShape,
             )
             .padding(horizontal = 16.dp, vertical = verticalPadding),
     ) {
@@ -415,7 +443,7 @@ fun WidgetPreviewCard(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 1.dp)
+                            .padding(top = 3.dp)
                             .then(
                                 if (onToggleMask != null) {
                                     Modifier.clickable(
@@ -439,7 +467,7 @@ fun WidgetPreviewCard(
                         EyeGlyph(
                             visible = !isMasked,
                             tint = colors.tertiary,
-                            size = 12.dp,
+                            size = 13.dp,
                         )
                         Spacer(Modifier.weight(1f))
                         if (!isSample && !isLoading) {

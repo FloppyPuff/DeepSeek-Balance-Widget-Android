@@ -4,6 +4,7 @@ import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
+import androidx.work.ExistingPeriodicWorkPolicy
 import com.example.deepseekwidget.data.SecureKeyStore
 import com.example.deepseekwidget.data.WidgetSyncRepository
 import com.example.deepseekwidget.work.BalanceSyncWorker
@@ -36,6 +37,10 @@ class DeepSeekWidgetApp : Application() {
 
     private fun initBackgroundSync() {
         val interval = SecureKeyStore.getSyncIntervalMinutes(this)
-        BalanceSyncWorker.schedulePeriodicSync(this, interval)
+        BalanceSyncWorker.schedulePeriodicSync(
+            context = this,
+            intervalMinutes = interval,
+            existingWorkPolicy = ExistingPeriodicWorkPolicy.KEEP,
+        )
     }
 }

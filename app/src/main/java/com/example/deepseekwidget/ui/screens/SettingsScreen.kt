@@ -2,7 +2,6 @@ package com.example.deepseekwidget.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,12 +56,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.deepseekwidget.BuildConfig
 import com.example.deepseekwidget.R
+import com.example.deepseekwidget.data.SecureKeyStore
 import com.example.deepseekwidget.data.ThemeMode
 import com.example.deepseekwidget.data.UpdateCheckState
 import com.example.deepseekwidget.ui.MainUiState
 import com.example.deepseekwidget.ui.components.LinenExpandableRow
 import com.example.deepseekwidget.ui.components.LinenFormCaption
-import com.example.deepseekwidget.ui.components.LinenFullDivider
 import com.example.deepseekwidget.ui.components.LinenGroupedCard
 import com.example.deepseekwidget.ui.components.LinenInsetDivider
 import com.example.deepseekwidget.ui.components.LinenListRow
@@ -119,7 +118,9 @@ fun SettingsScreen(
         uiState.lowBalanceThreshold.toString()
     }
 
+    val manualIntervalLabel = stringResource(R.string.interval_manual)
     val intervalLabel = when (uiState.syncIntervalMinutes) {
+        SecureKeyStore.SYNC_INTERVAL_MANUAL -> manualIntervalLabel
         15L -> "15m"
         30L -> "30m"
         60L -> "1h"
@@ -150,7 +151,7 @@ fun SettingsScreen(
                 style = LinenCobaltTypography.largeTitle,
             )
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(18.dp))
 
             // 1. 显示（外观 + 明细标签）
             LinenFormCaption(text = "显示")
@@ -162,7 +163,6 @@ fun SettingsScreen(
                     expanded = expandedKey == "theme",
                     onToggle = { toggle("theme") },
                 ) {
-                    LinenFullDivider()
                     val themeModes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
                     val themeOptions = listOf(
                         stringResource(R.string.theme_system),
@@ -188,7 +188,6 @@ fun SettingsScreen(
                     expanded = expandedKey == "labels",
                     onToggle = { toggle("labels") },
                 ) {
-                    LinenFullDivider()
                     LinenStaggeredItem(visible = expandedKey == "labels", index = 0) {
                         LinenSegmentedPillRow(
                             options = listOf("中文", "English"),
@@ -209,10 +208,10 @@ fun SettingsScreen(
                     icon = Icons.AutoMirrored.Outlined.TrendingDown,
                     label = stringResource(R.string.threshold_title),
                     trailingPillText = "$currencySymbol$formattedThreshold",
+                    trailingMono = true,
                     expanded = expandedKey == "threshold",
                     onToggle = { toggle("threshold") },
                 ) {
-                    LinenFullDivider()
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -236,6 +235,15 @@ fun SettingsScreen(
                                 onValueChange = onCustomThresholdChanged,
                             )
                         }
+
+                        Spacer(Modifier.height(8.dp))
+
+                        Text(
+                            text = "低于设定金额时，小组件指示灯变红并推送提醒",
+                            color = colors.tertiary,
+                            style = LinenCobaltTypography.rowSub.copy(fontSize = 12.sp),
+                            modifier = Modifier.padding(horizontal = 2.dp),
+                        )
                     }
                 }
 
@@ -245,18 +253,41 @@ fun SettingsScreen(
                     icon = Icons.Outlined.Schedule,
                     label = stringResource(R.string.interval_title),
                     trailingText = intervalLabel,
-                    trailingMono = true,
+                    trailingMono = SecureKeyStore.isAutoSyncEnabled(uiState.syncIntervalMinutes),
                     expanded = expandedKey == "interval",
                     onToggle = { toggle("interval") },
                 ) {
-                    LinenFullDivider()
-                    val intervalMinutes = listOf(15L, 30L, 60L, 120L)
-                    LinenStaggeredItem(visible = expandedKey == "interval", index = 0) {
-                        LinenSegmentedPillRow(
-                            options = listOf("15m", "30m", "1h", "2h"),
-                            selectedIndex = intervalMinutes.indexOf(uiState.syncIntervalMinutes),
-                            onSelect = { idx -> onIntervalSelected(intervalMinutes[idx]) },
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    val intervalMinutes = listOf(
+                        SecureKeyStore.SYNC_INTERVAL_MANUAL,
+                        15L,
+                        30L,
+                        60L,
+                        120L,
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                    ) {
+                        LinenStaggeredItem(visible = expandedKey == "interval", index = 0) {
+                            LinenSegmentedPillRow(
+                                options = listOf(manualIntervalLabel, "15m", "30m", "1h", "2h"),
+                                selectedIndex = intervalMinutes.indexOf(uiState.syncIntervalMinutes),
+                                onSelect = { idx -> onIntervalSelected(intervalMinutes[idx]) },
+                            )
+                        }
+
+                        Spacer(Modifier.height(8.dp))
+
+                        Text(
+                            text = if (SecureKeyStore.isAutoSyncEnabled(uiState.syncIntervalMinutes)) {
+                                "约每 $intervalLabel 在系统联网空闲时静默同步"
+                            } else {
+                                "仅手动点击刷新，不消耗后台唤醒"
+                            },
+                            color = colors.tertiary,
+                            style = LinenCobaltTypography.rowSub.copy(fontSize = 12.sp),
+                            modifier = Modifier.padding(horizontal = 2.dp),
                         )
                     }
                 }
@@ -280,45 +311,40 @@ fun SettingsScreen(
                 )
             }
 
-            // 3. 凭据（仅已配置时显示，使用暖砖红警示容器区分破坏性操作）
+            // 3. 凭据（仅已配置时显示，收敛为克制的白卡红字风格）
             if (uiState.isConfigured) {
                 Spacer(Modifier.height(LinenCobaltSpacing.formGroupGap))
                 LinenFormCaption(text = "凭据")
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 54.dp)
-                        .clip(LinenCobaltRadius.CardShape)
-                        .background(colors.dangerSoft)
-                        .border(
-                            1.dp,
-                            colors.danger.copy(alpha = if (colors.isDark) 0.28f else 0.16f),
-                            LinenCobaltRadius.CardShape,
-                        )
-                        .clickable(role = Role.Button, onClick = onRemoveKeyRequest)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier.size(LinenCobaltSpacing.iconSlot),
-                        contentAlignment = Alignment.Center,
+                LinenGroupedCard {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 52.dp)
+                            .clickable(role = Role.Button, onClick = onRemoveKeyRequest)
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.DeleteOutline,
-                            contentDescription = null,
-                            tint = colors.danger,
-                            modifier = Modifier.size(22.dp),
+                        Box(
+                            modifier = Modifier.size(LinenCobaltSpacing.iconSlot),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.DeleteOutline,
+                                contentDescription = null,
+                                tint = colors.danger,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        Spacer(Modifier.width(LinenCobaltSpacing.iconTextGap))
+                        Text(
+                            text = stringResource(R.string.key_remove),
+                            color = colors.danger,
+                            style = LinenCobaltTypography.rowLabel.copy(fontWeight = FontWeight.Medium),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
                         )
                     }
-                    Spacer(Modifier.width(LinenCobaltSpacing.iconTextGap))
-                    Text(
-                        text = stringResource(R.string.key_remove),
-                        color = colors.danger,
-                        style = LinenCobaltTypography.optionTitle,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
                 }
             }
 
@@ -427,7 +453,7 @@ private fun VersionUpdateRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 60.dp)
+            .defaultMinSize(minHeight = 56.dp)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -439,7 +465,7 @@ private fun VersionUpdateRow(
                 imageVector = Icons.Outlined.Info,
                 contentDescription = null,
                 tint = colors.secondary,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(20.dp),
             )
         }
         Spacer(Modifier.width(LinenCobaltSpacing.iconTextGap))

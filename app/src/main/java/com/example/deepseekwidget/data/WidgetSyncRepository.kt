@@ -14,6 +14,7 @@ import androidx.glance.appwidget.state.updateAppWidgetState
 import com.example.deepseekwidget.R
 import com.example.deepseekwidget.ui.DeepSeekBalanceWidget
 import com.example.deepseekwidget.ui.MainActivity
+import com.example.deepseekwidget.ui.WidgetMaskManager
 import com.example.deepseekwidget.ui.WidgetPrefsKeys
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -31,28 +32,37 @@ class WidgetSyncRepository(private val context: Context) {
         const val MIN_REFRESH_INTERVAL_MS = 3000L // 3 秒防抖
     }
 
+    private suspend fun updateAllWidgetStates(
+        onUpdate: (prefs: MutablePreferences, glanceId: GlanceId) -> Unit,
+    ) {
+        val manager = GlanceAppWidgetManager(context)
+        val glanceIds = runCatching {
+            manager.getGlanceIds(DeepSeekBalanceWidget::class.java)
+        }.getOrDefault(emptyList())
+
+        glanceIds.forEach { id ->
+            runCatching {
+                updateAppWidgetState(context, id) { prefs ->
+                    onUpdate(prefs, id)
+                }
+                DeepSeekBalanceWidget().update(context, id)
+            }
+        }
+    }
+
     /**
      * 更新告警阈值并立即重算全量小组件预警红/蓝指示灯状态
      */
     suspend fun updateThreshold(newThreshold: Float) {
         SecureKeyStore.setLowBalanceThreshold(context, newThreshold)
-        val manager = GlanceAppWidgetManager(context)
-        val glanceIds = runCatching {
-            manager.getGlanceIds(DeepSeekBalanceWidget::class.java)
-        }.getOrDefault(emptyList())
         val thresholdDouble = newThreshold.toDouble()
         val cached = BalanceCache.get(context)
 
-        glanceIds.forEach { id ->
-            runCatching {
-                updateAppWidgetState(context, id) { prefs ->
-                    val currentTotal = prefs[WidgetPrefsKeys.TOTAL_BALANCE]?.toDoubleOrNull()
-                        ?: cached.data?.totalBalanceNumber
-                    if (currentTotal != null) {
-                        prefs[WidgetPrefsKeys.IS_LOW_BALANCE] = currentTotal < thresholdDouble
-                    }
-                }
-                DeepSeekBalanceWidget().update(context, id)
+        updateAllWidgetStates { prefs, _ ->
+            val currentTotal = prefs[WidgetPrefsKeys.TOTAL_BALANCE]?.toDoubleOrNull()
+                ?: cached.data?.totalBalanceNumber
+            if (currentTotal != null) {
+                prefs[WidgetPrefsKeys.IS_LOW_BALANCE] = currentTotal < thresholdDouble
             }
         }
     }
@@ -62,18 +72,19 @@ class WidgetSyncRepository(private val context: Context) {
      */
     suspend fun updateUseEnglishLabels(enabled: Boolean) {
         SecureKeyStore.setUseEnglishWidgetLabels(context, enabled)
-        val manager = GlanceAppWidgetManager(context)
-        val glanceIds = runCatching {
-            manager.getGlanceIds(DeepSeekBalanceWidget::class.java)
-        }.getOrDefault(emptyList())
+        updateAllWidgetStates { prefs, _ ->
+            prefs[WidgetPrefsKeys.USE_ENGLISH_LABELS] = enabled
+        }
+    }
 
-        glanceIds.forEach { id ->
-            runCatching {
-                updateAppWidgetState(context, id) { prefs ->
-                    prefs[WidgetPrefsKeys.USE_ENGLISH_LABELS] = enabled
-                }
-                DeepSeekBalanceWidget().update(context, id)
-            }
+    /**
+     * 仅更新所有桌面小组件的隐私脱敏状态，不触发网络余额刷新
+     */
+    suspend fun updatePrivacyMode(enabled: Boolean) {
+        SecureKeyStore.setPrivacyModeEnabled(context, enabled)
+        updateAllWidgetStates { prefs, id ->
+            WidgetMaskManager.cancelAutoMask(id)
+            prefs[WidgetPrefsKeys.IS_MASKED] = enabled
         }
     }
 

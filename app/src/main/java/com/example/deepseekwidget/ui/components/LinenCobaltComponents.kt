@@ -2,6 +2,9 @@ package com.example.deepseekwidget.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.EaseIn
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -25,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -37,8 +41,6 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,46 +52,98 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.deepseekwidget.ui.theme.LinenCobaltRadius
 import com.example.deepseekwidget.ui.theme.LinenCobaltSpacing
 import com.example.deepseekwidget.ui.theme.LinenCobaltTypography
+import com.example.deepseekwidget.ui.theme.LinenMonoFont
 import com.example.deepseekwidget.ui.theme.LinenMotion
 import com.example.deepseekwidget.ui.theme.LinenUiFont
 import com.example.deepseekwidget.ui.theme.LocalLinenColors
 import com.example.deepseekwidget.ui.theme.rememberReducedMotion
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeProgressive
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import kotlin.math.max
 import kotlin.math.min
 
+private val BottomProgressiveEase = CubicBezierEasing(0.18f, 0.72f, 0.35f, 1.0f)
+
 @Composable
-fun LinenTopStatusScrim(modifier: Modifier = Modifier) {
+private fun rememberProgressiveEdgeBlurStyle(
+    blurRadius: Dp,
+    tintAlpha: Float,
+    easing: Easing,
+    startIntensity: Float,
+    endIntensity: Float,
+): HazeBlurStyle {
     val colors = LocalLinenColors.current
-    val scrimBrush = Brush.verticalGradient(
-        0.0f to colors.paper,
-        0.62f to colors.paper,
-        1.0f to colors.paper.copy(alpha = 0f),
+    return remember(colors.paper, colors.isDark, blurRadius, tintAlpha, easing, startIntensity, endIntensity) {
+        HazeBlurStyle {
+            blurRadius(blurRadius)
+            noiseFactor(if (colors.isDark) 0.04f else 0.02f)
+            backgroundColor(colors.paper)
+            colorEffects(
+                listOf(
+                    HazeColorEffect.tint(colors.paper.copy(alpha = tintAlpha)),
+                ),
+            )
+            fallbackColorEffect(
+                HazeColorEffect.tint(colors.paper.copy(alpha = 0.92f)),
+            )
+            progressive(
+                HazeProgressive.verticalGradient(
+                    easing = easing,
+                    startIntensity = startIntensity,
+                    endIntensity = endIntensity,
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+fun LinenTopStatusScrim(
+    hazeState: HazeState,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalLinenColors.current
+    val blurStyle = rememberProgressiveEdgeBlurStyle(
+        blurRadius = 18.dp,
+        tintAlpha = if (colors.isDark) 0.62f else 0.66f,
+        easing = EaseIn,
+        startIntensity = 1f,
+        endIntensity = 0f,
     )
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(scrimBrush)
+            .hazeBlur(
+                input = HazeInput.Sources(hazeState),
+                style = blurStyle,
+            )
             .statusBarsPadding()
-            .height(20.dp),
+            .height(22.dp),
     )
 }
 
@@ -110,7 +164,7 @@ fun LinenRuledSectionHead(
         ) {
             Text(
                 text = title,
-                color = colors.text.copy(alpha = 0.78f),
+                color = colors.secondary,
                 style = LinenCobaltTypography.caption,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -143,9 +197,9 @@ fun LinenFormCaption(
     val colors = LocalLinenColors.current
     Text(
         text = text,
-        color = colors.text.copy(alpha = 0.78f),
+        color = colors.secondary,
         style = LinenCobaltTypography.caption,
-        modifier = modifier.padding(start = 4.dp, bottom = 9.dp),
+        modifier = modifier.padding(start = 4.dp, bottom = 8.dp),
     )
 }
 
@@ -155,15 +209,29 @@ fun LinenGroupedCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalLinenColors.current
+    val cardShadow = if (!colors.isDark) {
+        Modifier.dropShadow(
+            shape = LinenCobaltRadius.CardShape,
+            shadow = Shadow(
+                radius = 6.dp,
+                color = colors.ink,
+                offset = DpOffset(0.dp, 2.dp),
+                alpha = 0.025f,
+            ),
+        )
+    } else {
+        Modifier
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .then(cardShadow)
             .clip(LinenCobaltRadius.CardShape)
             .background(colors.card)
             .border(
-                1.dp,
-                colors.hairline.copy(alpha = if (colors.isDark) 0.65f else 0.75f),
-                LinenCobaltRadius.CardShape,
+                width = if (colors.isDark) 1.dp else 0.75.dp,
+                color = colors.hairline.copy(alpha = if (colors.isDark) 0.65f else 0.55f),
+                shape = LinenCobaltRadius.CardShape,
             ),
         content = content,
     )
@@ -176,8 +244,8 @@ fun LinenInsetDivider(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .padding(start = LinenCobaltSpacing.insetDividerStart)
-            .height(1.dp)
-            .background(colors.hairline),
+            .height(0.6.dp)
+            .background(colors.hairline.copy(alpha = 0.72f)),
     )
 }
 
@@ -187,8 +255,8 @@ fun LinenFullDivider(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(1.dp)
-            .background(colors.hairline),
+            .height(0.6.dp)
+            .background(colors.hairline.copy(alpha = 0.72f)),
     )
 }
 
@@ -214,13 +282,13 @@ fun LinenPill(
                     Modifier
                 }
             )
-            .padding(horizontal = 9.dp, vertical = 3.5.dp),
+            .padding(horizontal = 8.5.dp, vertical = 3.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             color = fg,
-            style = LinenCobaltTypography.countPill.copy(fontSize = 12.5.sp),
+            style = LinenCobaltTypography.countPill.copy(fontSize = 12.sp),
             maxLines = 1,
         )
     }
@@ -240,13 +308,13 @@ fun LinenStatusBadge(
         modifier = modifier
             .clip(LinenCobaltRadius.PillShape)
             .background(bg)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = 9.dp, vertical = 3.5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (isSuccess) {
             Box(
                 modifier = Modifier
-                    .size(6.dp)
+                    .size(5.dp)
                     .background(fg, CircleShape),
             )
             Spacer(Modifier.width(5.dp))
@@ -254,7 +322,7 @@ fun LinenStatusBadge(
         Text(
             text = text,
             color = fg,
-            style = LinenCobaltTypography.countPill,
+            style = LinenCobaltTypography.countPill.copy(fontFamily = LinenUiFont, fontSize = 12.sp),
             maxLines = 1,
         )
     }
@@ -297,7 +365,7 @@ fun LinenListRow(
                     imageVector = icon,
                     contentDescription = null,
                     tint = colors.secondary,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
@@ -316,9 +384,9 @@ fun LinenListRow(
                 text = trailingText,
                 color = colors.tertiary,
                 style = if (trailingMono) {
-                    LinenCobaltTypography.mono.copy(fontSize = 13.5.sp)
+                    LinenCobaltTypography.mono.copy(fontSize = 13.sp)
                 } else {
-                    LinenCobaltTypography.countPill.copy(fontWeight = FontWeight.Normal)
+                    LinenCobaltTypography.rowSub.copy(fontSize = 13.sp)
                 },
                 maxLines = 1,
             )
@@ -357,6 +425,7 @@ fun LinenExpandableRow(
 ) {
     val colors = LocalLinenColors.current
     val reducedMotion = rememberReducedMotion()
+    val colorDuration = if (reducedMotion) LinenMotion.REDUCED_MOTION_FADE_MS else 220
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
         animationSpec = tween(
@@ -365,13 +434,28 @@ fun LinenExpandableRow(
         ),
         label = "expandChevron",
     )
+    val capsuleBg by animateColorAsState(
+        targetValue = if (expanded) colors.cobaltSoft else colors.well,
+        animationSpec = tween(durationMillis = colorDuration, easing = LinenMotion.EmphasizedEasing),
+        label = "expandPillBg",
+    )
+    val capsuleFg by animateColorAsState(
+        targetValue = if (expanded) colors.cobalt else colors.text,
+        animationSpec = tween(durationMillis = colorDuration, easing = LinenMotion.EmphasizedEasing),
+        label = "expandPillFg",
+    )
+    val arrowTint by animateColorAsState(
+        targetValue = if (expanded) colors.cobalt else colors.secondary,
+        animationSpec = tween(durationMillis = colorDuration, easing = LinenMotion.EmphasizedEasing),
+        label = "expandArrowTint",
+    )
     val capsuleValue = trailingPillText ?: trailingText
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 54.dp)
+                .defaultMinSize(minHeight = 52.dp)
                 .clickable(role = Role.Button, onClick = onToggle)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -384,7 +468,7 @@ fun LinenExpandableRow(
                     imageVector = icon,
                     contentDescription = null,
                     tint = colors.secondary,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
             Spacer(Modifier.width(LinenCobaltSpacing.iconTextGap))
@@ -400,23 +484,23 @@ fun LinenExpandableRow(
             Row(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(colors.well)
+                    .background(capsuleBg)
                     .padding(
-                        start = if (capsuleValue != null) 11.dp else 7.dp,
+                        start = if (capsuleValue != null) 10.dp else 7.dp,
                         end = 7.dp,
-                        top = 5.dp,
-                        bottom = 5.dp,
+                        top = 4.dp,
+                        bottom = 4.dp,
                     ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (capsuleValue != null) {
                     Text(
                         text = capsuleValue,
-                        color = colors.text,
+                        color = capsuleFg,
                         style = if (trailingMono) {
-                            LinenCobaltTypography.mono.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            LinenCobaltTypography.mono.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                         } else {
-                            LinenCobaltTypography.countPill.copy(fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                            LinenCobaltTypography.rowSub.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
                         },
                         maxLines = 1,
                     )
@@ -425,7 +509,7 @@ fun LinenExpandableRow(
                 Icon(
                     imageVector = Icons.Rounded.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = colors.secondary,
+                    tint = arrowTint,
                     modifier = Modifier
                         .size(16.dp)
                         .rotate(rotation),
@@ -448,7 +532,12 @@ fun LinenExpandableRow(
                     shrinkVertically(tween(LinenMotion.PANEL_COLLAPSE_MS, easing = LinenMotion.EmphasizedEasing))
             },
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.paper.copy(alpha = if (colors.isDark) 0.45f else 0.55f)),
+            ) {
+                LinenFullDivider()
                 content()
             }
         }
@@ -521,9 +610,9 @@ fun LinenSwitchRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 54.dp)
+            .defaultMinSize(minHeight = 52.dp)
             .clickable(role = Role.Switch) { onCheckedChange(!checked) }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -534,7 +623,7 @@ fun LinenSwitchRow(
                 imageVector = icon,
                 contentDescription = null,
                 tint = colors.secondary,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(20.dp),
             )
         }
         Spacer(Modifier.width(LinenCobaltSpacing.iconTextGap))
@@ -547,17 +636,69 @@ fun LinenSwitchRow(
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(12.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            modifier = Modifier.scale(0.86f),
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = colors.onCobalt,
-                checkedTrackColor = colors.cobalt,
-                uncheckedThumbColor = if (colors.isDark) colors.secondary else Color.White,
-                uncheckedTrackColor = colors.well,
-                uncheckedBorderColor = colors.hairline,
-            ),
+        LinenCompactSwitch(checked = checked)
+    }
+}
+
+@Composable
+private fun LinenCompactSwitch(
+    checked: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalLinenColors.current
+    val reducedMotion = rememberReducedMotion()
+    val animMs = if (reducedMotion) LinenMotion.REDUCED_MOTION_FADE_MS else 220
+
+    val thumbOffset by animateFloatAsState(
+        targetValue = if (checked) 18f else 0f,
+        animationSpec = tween(
+            durationMillis = if (reducedMotion) 0 else 220,
+            easing = LinenMotion.EmphasizedEasing,
+        ),
+        label = "switchThumbX",
+    )
+    val trackColor by animateColorAsState(
+        targetValue = if (checked) colors.cobalt else colors.well,
+        animationSpec = tween(durationMillis = animMs, easing = LinenMotion.EmphasizedEasing),
+        label = "switchTrackColor",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (checked) colors.cobalt else colors.hairline,
+        animationSpec = tween(durationMillis = animMs, easing = LinenMotion.EmphasizedEasing),
+        label = "switchBorderColor",
+    )
+    val thumbColor by animateColorAsState(
+        targetValue = when {
+            checked -> colors.onCobalt
+            colors.isDark -> colors.secondary
+            else -> Color.White
+        },
+        animationSpec = tween(durationMillis = animMs, easing = LinenMotion.EmphasizedEasing),
+        label = "switchThumbColor",
+    )
+
+    Box(
+        modifier = modifier
+            .width(44.dp)
+            .height(26.dp)
+            .clip(CircleShape)
+            .background(trackColor)
+            .border(1.dp, borderColor, CircleShape)
+            .padding(3.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = thumbOffset.dp)
+                .size(20.dp)
+                .shadow(
+                    elevation = if (colors.isDark) 0.dp else 2.dp,
+                    shape = CircleShape,
+                    ambientColor = Color(0x1F0F1115),
+                    spotColor = Color(0x1F0F1115),
+                )
+                .clip(CircleShape)
+                .background(thumbColor),
         )
     }
 }
@@ -700,16 +841,17 @@ fun LinenSegmentedPillRow(
                         indication = null,
                         role = Role.RadioButton,
                     ) { onSelect(index) }
-                    .padding(horizontal = 8.dp),
+                    .padding(horizontal = if (options.size >= 5) 4.dp else 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = label,
                     color = fgColor,
                     fontFamily = LinenUiFont,
-                    fontSize = 14.sp,
+                    fontSize = if (options.size >= 5) 13.5.sp else 14.sp,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -758,6 +900,7 @@ fun LinenFilterChip(
 fun LinenFloatingTabBar(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
+    hazeState: HazeState,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalLinenColors.current
@@ -766,12 +909,32 @@ fun LinenFloatingTabBar(
         "余额" to Icons.Outlined.AccountBalanceWallet,
         "设置" to Icons.Outlined.Settings,
     )
-    val scrimBrush = Brush.verticalGradient(
-        0.0f to colors.paper.copy(alpha = 0f),
-        0.18f to colors.paper.copy(alpha = 0.90f),
-        0.28f to colors.paper,
-        1.0f to colors.paper,
+    val bottomBlurStyle = rememberProgressiveEdgeBlurStyle(
+        blurRadius = 20.dp,
+        tintAlpha = if (colors.isDark) 0.66f else 0.68f,
+        easing = BottomProgressiveEase,
+        startIntensity = 0f,
+        endIntensity = 1f,
     )
+    val pillBlurStyle = remember(colors.floatingBar, colors.isDark) {
+        HazeBlurStyle {
+            blurRadius(24.dp)
+            noiseFactor(if (colors.isDark) 0.05f else 0.03f)
+            backgroundColor(colors.floatingBar)
+            colorEffects(
+                listOf(
+                    HazeColorEffect.tint(
+                        colors.floatingBar.copy(alpha = if (colors.isDark) 0.72f else 0.76f),
+                    ),
+                ),
+            )
+            fallbackColorEffect(
+                HazeColorEffect.tint(
+                    colors.floatingBar.copy(alpha = 0.96f),
+                ),
+            )
+        }
+    }
 
     var previousIndex by remember { mutableIntStateOf(selectedIndex) }
     var movingRight by remember { mutableStateOf(true) }
@@ -806,15 +969,18 @@ fun LinenFloatingTabBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(scrimBrush)
+            .hazeBlur(
+                input = HazeInput.Sources(hazeState),
+                style = bottomBlurStyle,
+            )
             .navigationBarsPadding()
             .padding(start = LinenCobaltSpacing.margin, end = LinenCobaltSpacing.margin, top = 36.dp, bottom = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
-                .width(224.dp)
-                .height(54.dp)
+                .width(200.dp)
+                .height(52.dp)
                 .shadow(
                     elevation = if (colors.isDark) 0.dp else 10.dp,
                     shape = CircleShape,
@@ -822,7 +988,10 @@ fun LinenFloatingTabBar(
                     spotColor = Color(0x180F1115),
                 )
                 .clip(CircleShape)
-                .background(colors.floatingBar)
+                .hazeBlur(
+                    input = HazeInput.Sources(hazeState),
+                    style = pillBlurStyle,
+                )
                 .border(1.dp, colors.hairline.copy(alpha = 0.85f), CircleShape)
                 .padding(5.dp),
         ) {
@@ -872,7 +1041,7 @@ fun LinenFloatingTabBar(
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .height(44.dp)
+                            .height(42.dp)
                             .clip(CircleShape)
                             .background(reducedBgColor)
                             .clickable(
@@ -887,16 +1056,16 @@ fun LinenFloatingTabBar(
                             imageVector = icon,
                             contentDescription = null,
                             tint = contentColor,
-                            modifier = Modifier.size(19.dp),
+                            modifier = Modifier.size(18.dp),
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = label,
                             color = contentColor,
                             fontFamily = LinenUiFont,
-                            fontSize = 11.sp,
+                            fontSize = 10.5.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            lineHeight = 13.sp,
+                            lineHeight = 12.sp,
                             maxLines = 1,
                         )
                     }

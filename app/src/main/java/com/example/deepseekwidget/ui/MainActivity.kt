@@ -47,7 +47,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -71,9 +70,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.deepseekwidget.BuildConfig
 import com.example.deepseekwidget.R
 import com.example.deepseekwidget.data.UpdateCheckState
@@ -91,6 +87,8 @@ import com.example.deepseekwidget.ui.theme.LinenCobaltTypography
 import com.example.deepseekwidget.ui.theme.LinenMotion
 import com.example.deepseekwidget.ui.theme.LocalLinenColors
 import com.example.deepseekwidget.ui.theme.rememberReducedMotion
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
 
 private const val DEEPSEEK_USAGE_URL = "https://platform.deepseek.com/usage"
@@ -124,6 +122,7 @@ fun MainScreen(viewModel: MainViewModel) {
     val keyboard = LocalSoftwareKeyboardController.current
     val clipboardManager = LocalClipboardManager.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val hazeState = rememberHazeState()
     val reducedMotion = rememberReducedMotion()
     val tabSlideOffsetPx = with(LocalDensity.current) { 24.dp.roundToPx() }
     var snackbarIsError by remember { mutableStateOf(false) }
@@ -193,19 +192,6 @@ fun MainScreen(viewModel: MainViewModel) {
         if (showRemoveDialog || showUpdateDialog || showAboutDialog) {
             snackbarHostState.currentSnackbarData?.dismiss()
         }
-    }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                if (uiState.isConfigured && !uiState.isLoading) {
-                    viewModel.syncAllWidgets()
-                }
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     fun submitKey() {
@@ -288,6 +274,7 @@ fun MainScreen(viewModel: MainViewModel) {
         ) {
             AnimatedContent(
             targetState = selectedTab,
+            modifier = Modifier.hazeSource(state = hazeState),
             transitionSpec = {
                 if (reducedMotion) {
                     fadeIn(tween(LinenMotion.REDUCED_MOTION_FADE_MS)) togetherWith
@@ -385,18 +372,20 @@ fun MainScreen(viewModel: MainViewModel) {
             }
         }
 
-        // 顶部状态栏渐隐遮罩（避免滚动内容在状态栏下沿硬裁切）
+        // 顶部状态栏渐进模糊遮罩（避免滚动内容在状态栏下沿硬裁切）
         LinenTopStatusScrim(
+            hazeState = hazeState,
             modifier = Modifier.align(Alignment.TopCenter),
         )
 
-        // 悬浮胶囊双 Tab 底栏
+        // 悬浮胶囊双 Tab 底栏（毛玻璃质感 + 底部渐进模糊）
         LinenFloatingTabBar(
             selectedIndex = selectedTab,
             onSelect = {
                 keyboard?.hide()
                 selectedTab = it
             },
+            hazeState = hazeState,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
 

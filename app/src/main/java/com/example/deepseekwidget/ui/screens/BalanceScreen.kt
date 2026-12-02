@@ -68,7 +68,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -174,7 +177,7 @@ fun BalanceScreen(
                     style = LinenCobaltTypography.largeTitle,
                 )
 
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(18.dp))
 
                 // 1. 余额概览区
                 LinenRuledSectionHead(
@@ -189,7 +192,10 @@ fun BalanceScreen(
                         Text(
                             text = stringResource(R.string.action_add_widget),
                             color = colors.cobalt,
-                            style = LinenCobaltTypography.action,
+                            style = LinenCobaltTypography.action.copy(
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Medium,
+                            ),
                             modifier = Modifier
                                 .clip(LinenCobaltRadius.FieldShape)
                                 .clickable(role = Role.Button, onClick = onAddWidget)
@@ -285,20 +291,41 @@ fun BalanceScreen(
                                     imageVector = Icons.Outlined.Lock,
                                     contentDescription = null,
                                     tint = colors.secondary,
-                                    modifier = Modifier.size(22.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                             } else {
                                 KeyOutlineGlyph(
                                     tint = colors.secondary,
-                                    size = 22.dp,
+                                    size = 20.dp,
                                 )
                             }
                         }
                         Spacer(Modifier.width(LinenCobaltSpacing.iconTextGap))
                         if (uiState.isConfigured) {
+                            val rawMask = uiState.maskedKey ?: "••••••"
+                            val styledMask = buildAnnotatedString {
+                                val firstBullet = rawMask.indexOf('•')
+                                val lastBullet = rawMask.lastIndexOf('•')
+                                if (firstBullet in 0..lastBullet) {
+                                    val prefix = rawMask.substring(0, firstBullet)
+                                    val suffix = rawMask.substring(lastBullet + 1)
+                                    withStyle(SpanStyle(color = colors.text)) {
+                                        append(prefix)
+                                    }
+                                    withStyle(SpanStyle(color = colors.tertiary, letterSpacing = 1.sp)) {
+                                        append("••••••")
+                                    }
+                                    withStyle(SpanStyle(color = colors.text)) {
+                                        append(suffix)
+                                    }
+                                } else {
+                                    withStyle(SpanStyle(color = colors.secondary)) {
+                                        append(rawMask)
+                                    }
+                                }
+                            }
                             Text(
-                                text = uiState.maskedKey ?: "••••••••",
-                                color = colors.secondary,
+                                text = styledMask,
                                 style = LinenCobaltTypography.mono,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -352,7 +379,11 @@ fun BalanceScreen(
                                 shrinkVertically(tween(LinenMotion.PANEL_COLLAPSE_MS, easing = LinenMotion.EmphasizedEasing))
                         },
                     ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(colors.paper.copy(alpha = if (colors.isDark) 0.45f else 0.55f)),
+                        ) {
                             LinenFullDivider()
                             Column(
                                 modifier = Modifier
@@ -464,7 +495,6 @@ fun BalanceScreen(
                         expanded = platformExpanded,
                         onToggle = { platformExpanded = !platformExpanded },
                     ) {
-                        LinenFullDivider()
                         LinenStaggeredItem(visible = platformExpanded, index = 0) {
                             LinenListRow(
                                 icon = Icons.Outlined.InsertChartOutlined,
@@ -477,7 +507,7 @@ fun BalanceScreen(
                         LinenStaggeredItem(visible = platformExpanded, index = 1) {
                             LinenListRow(
                                 leadingIcon = {
-                                    KeyOutlineGlyph(tint = colors.secondary, size = 22.dp)
+                                    KeyOutlineGlyph(tint = colors.secondary, size = 20.dp)
                                 },
                                 label = "API Keys",
                                 isExternalLink = true,

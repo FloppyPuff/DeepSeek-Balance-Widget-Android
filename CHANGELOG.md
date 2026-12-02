@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.5.1] - 2026-12-02
+
+### 同步策略升级（默认纯手动刷新）
+- **取消前后台与开关误触发的自动联网**：移除 `MainActivity` 中 `Lifecycle.Event.ON_RESUME` 的自动同步监听与 `MainViewModel.loadSettings()` 启动同步，改为由 `BalanceCache` 秒级回显；切换「隐藏小组件金额」仅更新本地 `IS_MASKED` 状态，不再发起余额网络请求。
+- **后台同步周期新增「手动」档位并设为默认**：在设置页「后台同步周期」提供 `手动 / 15m / 30m / 1h / 2h` 五档选择（默认 `手动`），手动模式下自动取消 WorkManager 周期任务、关闭系统 `updatePeriodMillis` 定时广播与桌面接收器自动同步。
+
+### 视觉精致度与毛玻璃效果升级
+- **上下边缘渐进模糊 + 悬浮胶囊毛玻璃**：引入 `dev.chrisbanes.haze:2.2.0`，在 Android 12+/13+ 实现顶部状态栏及底部遮挡区的实时渐进模糊（Android 11 及以下自动降级为渐变遮罩），并将底部双 Tab 悬浮胶囊升级为通透磨砂玻璃质感且尺寸收紧至 `200dp × 52dp`。
+- **卡片微投影与字体阶梯精修**：为日间模式「余额概览」主卡片与分组卡片接入 Compose 原生 `Modifier.dropShadow()` 柔和弥散投影，去硬边框；收紧页面大标题（`29sp SemiBold`）、分组小标（`12.5sp Medium`）与列表正文（`15.5sp`）字号阶梯，API Key 掩码精简分色弱化。
+- **展开行与紧凑开关重塑**：`LinenExpandableRow` 展开时右侧胶囊联动品牌蓝高亮并呈现浅色内嵌底槽；用自研 `44dp × 26dp` 精致胶囊滑块替换缩放的 Material 3 Switch；「移除 API 密钥」收敛为克制白卡红字风格。
+
 ## [v1.5.0] - 2026-12-02
 
 ### 全新现代极简 UI/UX 与陶瓷质感重构

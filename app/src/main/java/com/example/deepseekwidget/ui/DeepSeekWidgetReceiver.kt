@@ -31,7 +31,7 @@ class DeepSeekWidgetReceiver : GlanceAppWidgetReceiver() {
     }
 
     private fun triggerWidgetSync(context: Context) {
-        if (SecureKeyStore.isConfigured(context)) {
+        if (SecureKeyStore.isAutoSyncEnabled(context) && SecureKeyStore.isConfigured(context)) {
             val pendingResult = runCatching { goAsync() }.getOrNull()
             CoroutineScope(Dispatchers.IO).launch {
                 try {

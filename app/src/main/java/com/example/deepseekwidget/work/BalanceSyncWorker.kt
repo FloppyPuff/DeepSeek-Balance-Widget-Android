@@ -24,6 +24,14 @@ class BalanceSyncWorker(
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
+        if (!SecureKeyStore.isAutoSyncEnabled(applicationContext)) {
+            cancelPeriodicSync(applicationContext)
+            return Result.success()
+        }
+        if (!SecureKeyStore.isConfigured(applicationContext)) {
+            return Result.success()
+        }
+
         val repository = WidgetSyncRepository(applicationContext)
         val syncResult = repository.syncAllWidgets()
 
@@ -39,10 +47,19 @@ class BalanceSyncWorker(
         private const val PERIODIC_WORK_TAG = "deepseek_balance_periodic_sync"
 
         /**
-         * 启动或更新后台定期同步任务
-         * @param intervalMinutes 同步间隔（分钟，WorkManager 限制最小为 15 分钟）
+         * 启动或更新后台定期同步任务；当周期 <= SYNC_INTERVAL_MANUAL 时取消周期任务（仅手动刷新）
+         * @param intervalMinutes 同步间隔（0 = 仅手动；其余分钟数下限为 15 分钟）
          */
-        fun schedulePeriodicSync(context: Context, intervalMinutes: Long = 60L) {
+        fun schedulePeriodicSync(
+            context: Context,
+            intervalMinutes: Long = SecureKeyStore.SYNC_INTERVAL_MANUAL,
+            existingWorkPolicy: ExistingPeriodicWorkPolicy = ExistingPeriodicWorkPolicy.UPDATE,
+        ) {
+            if (!SecureKeyStore.isAutoSyncEnabled(intervalMinutes)) {
+                cancelPeriodicSync(context)
+                return
+            }
+
             val validInterval = intervalMinutes.coerceAtLeast(15L)
 
             val constraints = Constraints.Builder()
@@ -59,7 +76,7 @@ class BalanceSyncWorker(
 
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 PERIODIC_WORK_TAG,
-                ExistingPeriodicWorkPolicy.UPDATE,
+                existingWorkPolicy,
                 workRequest
             )
         }

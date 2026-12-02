@@ -97,10 +97,10 @@ val DarkLinenCobaltColors = LinenCobaltColors(
 object LinenCobaltTypography {
     val largeTitle = TextStyle(
         fontFamily = DisplayFontFamily,
-        fontSize = 34.sp,
-        fontWeight = FontWeight.Bold,
-        lineHeight = 40.sp,
-        letterSpacing = (-0.4).sp,
+        fontSize = 29.sp,
+        fontWeight = FontWeight.SemiBold,
+        lineHeight = 35.sp,
+        letterSpacing = (-0.5).sp,
     )
     val heroFigure = TextStyle(
         fontFamily = DisplayFontFamily,
@@ -133,59 +133,59 @@ object LinenCobaltTypography {
     )
     val cardTitle = TextStyle(
         fontFamily = LinenUiFont,
-        fontSize = 18.sp,
+        fontSize = 17.5.sp,
         fontWeight = FontWeight.SemiBold,
-        lineHeight = 22.5.sp,
+        lineHeight = 22.sp,
     )
     val rowLabel = TextStyle(
         fontFamily = LinenUiFont,
-        fontSize = 16.5.sp,
+        fontSize = 15.5.sp,
         fontWeight = FontWeight.Normal,
-        lineHeight = 22.sp,
+        lineHeight = 21.sp,
     )
     val optionTitle = TextStyle(
         fontFamily = LinenUiFont,
-        fontSize = 16.5.sp,
+        fontSize = 15.5.sp,
         fontWeight = FontWeight.SemiBold,
         lineHeight = 21.sp,
     )
     val body = TextStyle(
         fontFamily = LinenUiFont,
-        fontSize = 15.5.sp,
+        fontSize = 15.sp,
         fontWeight = FontWeight.Normal,
-        lineHeight = 22.5.sp,
+        lineHeight = 22.sp,
     )
     val action = TextStyle(
         fontFamily = LinenUiFont,
-        fontSize = 15.5.sp,
+        fontSize = 14.5.sp,
         fontWeight = FontWeight.SemiBold,
-        lineHeight = 19.sp,
+        lineHeight = 18.sp,
     )
     val optionDesc = TextStyle(
         fontFamily = LinenUiFont,
-        fontSize = 14.5.sp,
+        fontSize = 14.sp,
         fontWeight = FontWeight.Normal,
-        lineHeight = 20.sp,
+        lineHeight = 19.sp,
     )
     val rowSub = TextStyle(
         fontFamily = LinenUiFont,
-        fontSize = 13.5.sp,
+        fontSize = 13.sp,
         fontWeight = FontWeight.Normal,
         lineHeight = 18.sp,
     )
     val countPill = TextStyle(
         fontFamily = DisplayFontFamily,
-        fontSize = 13.sp,
+        fontSize = 12.5.sp,
         fontWeight = FontWeight.SemiBold,
         lineHeight = 14.sp,
         fontFeatureSettings = "tnum",
     )
     val caption = TextStyle(
         fontFamily = LinenUiFont,
-        fontSize = 13.5.sp,
-        fontWeight = FontWeight.SemiBold,
-        lineHeight = 18.sp,
-        letterSpacing = 0.4.sp,
+        fontSize = 12.5.sp,
+        fontWeight = FontWeight.Medium,
+        lineHeight = 17.sp,
+        letterSpacing = 0.3.sp,
     )
     val chartLabel = TextStyle(
         fontFamily = DisplayFontFamily,
@@ -233,12 +233,12 @@ object LinenCobaltSpacing {
     val cardPadding = 16.dp
     val rowHeight = 62.dp
     val rowHeightCompact = 50.dp
-    val iconSlot = 28.dp
-    val iconTextGap = 14.dp
-    val sectionGap = 26.dp
+    val iconSlot = 26.dp
+    val iconTextGap = 12.dp
+    val sectionGap = 24.dp
     val headToCard = 12.dp
-    val formGroupGap = 22.dp
-    val insetDividerStart = 58.dp
+    val formGroupGap = 20.dp
+    val insetDividerStart = 54.dp
 }
 
 val LocalLinenColors = staticCompositionLocalOf { LightLinenCobaltColors }

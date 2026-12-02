@@ -35,7 +35,7 @@ data class MainUiState(
     val successMessage: String? = null,
     val lowBalanceThreshold: Float = 5.0f,
     val customThresholdInput: String = "5",
-    val syncIntervalMinutes: Long = 60L,
+    val syncIntervalMinutes: Long = SecureKeyStore.SYNC_INTERVAL_MANUAL,
     val previewIs2x2: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val autoCheckUpdateEnabled: Boolean = true,
@@ -89,10 +89,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 isLowBalanceNotificationEnabled = lowBalanceNotification,
                 useEnglishWidgetLabels = useEnglishWidgetLabels
             )
-        }
-
-        if (isConfigured) {
-            syncAllWidgets()
         }
     }
 
@@ -248,7 +244,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         SecureKeyStore.setPrivacyModeEnabled(context, enabled)
         _uiState.update { it.copy(isPrivacyModeEnabled = enabled) }
         viewModelScope.launch {
-            syncRepository.syncAllWidgets()
+            syncRepository.updatePrivacyMode(enabled)
         }
     }
 

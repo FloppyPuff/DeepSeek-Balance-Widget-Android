@@ -12,6 +12,8 @@ import android.os.Build
  * 坚决贯彻 Zero-Plaintext Policy：密钥严禁明文落盘，避免进入 DataStore / Preferences 文件
  */
 object SecureKeyStore {
+    const val SYNC_INTERVAL_MANUAL = 0L
+
     private const val PREFS_NAME = "deepseek_secure_prefs"
     private const val KEY_API_KEY = "deepseek_api_key"
     private const val KEY_LOW_BALANCE_THRESHOLD = "low_balance_threshold"
@@ -145,8 +147,8 @@ object SecureKeyStore {
     fun getSyncIntervalMinutes(context: Context): Long {
         cachedSyncInterval?.let { return it }
         return runCatching {
-            getEncryptedPrefs(context).getLong(KEY_SYNC_INTERVAL_MINUTES, 60L)
-        }.getOrDefault(60L).also { cachedSyncInterval = it }
+            getEncryptedPrefs(context).getLong(KEY_SYNC_INTERVAL_MINUTES, SYNC_INTERVAL_MANUAL)
+        }.getOrDefault(SYNC_INTERVAL_MANUAL).also { cachedSyncInterval = it }
     }
 
     fun setSyncIntervalMinutes(context: Context, minutes: Long) {
@@ -157,6 +159,10 @@ object SecureKeyStore {
                 .apply()
         }
     }
+
+    fun isAutoSyncEnabled(intervalMinutes: Long): Boolean = intervalMinutes > SYNC_INTERVAL_MANUAL
+
+    fun isAutoSyncEnabled(context: Context): Boolean = isAutoSyncEnabled(getSyncIntervalMinutes(context))
 
     fun isLowBalanceNotificationEnabled(context: Context): Boolean {
         cachedNotifyLowBalance?.let { return it }
