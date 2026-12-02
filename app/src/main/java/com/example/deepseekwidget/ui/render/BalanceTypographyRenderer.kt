@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Typeface
 import androidx.core.graphics.createBitmap
 import kotlin.math.ceil
@@ -18,9 +19,10 @@ import kotlin.math.max
  *
  * 核心特性：
  * 1. 货币符号、超大整数与小数共享同一基线（Baseline Alignment）。
- * 2. 紧凑字间距（letterSpacing = -0.03f）彰显先锋几何感。
- * 3. 严格的多尺寸自适应降级循环（Auto-Downscale Loop）：依据 maxWidthPx 与 maxHeightPx 自动微调字号，绝不截断。
- * 4. 严格限制 Bitmap 尺寸（仅裁剪文本区域），彻底规避 Binder 1.5MB TransactionTooLargeException。
+ * 2. 脱敏圆点（••••）与货币符号自动执行几何中心垂直对齐，避免视觉高低错位。
+ * 3. 紧凑字间距（letterSpacing = -0.03f）彰显先锋几何感。
+ * 4. 严格的多尺寸自适应降级循环（Auto-Downscale Loop）：依据 maxWidthPx 与 maxHeightPx 自动微调字号，绝不截断。
+ * 5. 严格限制 Bitmap 尺寸（仅裁剪文本区域），彻底规避 Binder 1.5MB TransactionTooLargeException。
  */
 object BalanceTypographyRenderer {
 
@@ -66,18 +68,6 @@ object BalanceTypographyRenderer {
         )
     }
 
-    /**
-     * 将余额字符串渲染为带有主次层级艺术字体的高清 Bitmap
-     *
-     * @param context Android 上下文
-     * @param currencySymbol 货币符号，如 "¥" 或 "$"
-     * @param balanceStr 原始余额字符串，如 "128.45"
-     * @param primaryColor 整数主体文字颜色（例如 #FFFFFF）
-     * @param secondaryColor 货币符号与小数位文字颜色（例如 #8E95A5）
-     * @param baseSizeSp 基准字号（Sp）
-     * @param maxWidthPx 最大允许宽度像素
-     * @param maxHeightPx 最大允许高度像素
-     */
     fun renderBalanceBitmap(
         context: Context,
         currencySymbol: String,
@@ -117,7 +107,7 @@ object BalanceTypographyRenderer {
         val intPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
             typeface = artisticTypeface
             color = primaryColor
-            letterSpacing = -0.03f
+            letterSpacing = if (isMasked) 0.08f else -0.03f
             isDither = true
         }
 
@@ -128,32 +118,74 @@ object BalanceTypographyRenderer {
         }
 
         val horizontalPaddingPx = max(2f, 2f * density)
-        val symbolGap = max(2f, 3.5f * density)
+        val symbolGap = if (isMasked) max(3f, 5f * density) else max(2f, 3.5f * density)
 
         var totalWidth = 0
         var totalHeight = 0
         var baselineY = 0f
         var symbolWidth = 0f
         var intWidth = 0f
+        var startX = horizontalPaddingPx
 
-        // 动态自适应降级循环：确保在小尺寸（如 2×1、3×1、4×1）或大数字下绝不发生溢出截断
+        val symbolBounds = Rect()
+        val intBounds = Rect()
+        val decBounds = Rect()
+        val refBounds = Rect()
+        var maskedDotRadius = 0f
+        var maskedDotGap = 0f
+        val isMaskedDotsMode = isMasked && decPart.isEmpty()
+
         while (true) {
             val basePx = currentSp * scaledDensity
-            symbolPaint.textSize = max(basePx * 0.40f, 9.5f * scaledDensity)
+            // 先按标准数字字号测量规范高度与数字视觉中线，确保隐藏/显示切换零位移
             intPaint.textSize = basePx
+            val refMetrics = intPaint.fontMetrics
+            intPaint.getTextBounds("8", 0, 1, refBounds)
+            val canonicalTop = max(-refMetrics.ascent, -refBounds.top.toFloat())
+            val canonicalBottom = max(0, refBounds.bottom)
+            val canonicalBaselineY = 1.5f * density + canonicalTop
+            val canonicalHeight = ceil(canonicalBaselineY + canonicalBottom + 1.5f * density).toInt().coerceAtLeast(1)
+
+            symbolPaint.textSize = max(basePx * 0.42f, 10f * scaledDensity)
             decPaint.textSize = max(basePx * 0.50f, 11f * scaledDensity)
+            if (isMaskedDotsMode) {
+                intPaint.textSize = max(basePx * 0.86f, 15f * scaledDensity)
+                maskedDotRadius = max(basePx * 0.115f, 3.2f * density)
+                maskedDotGap = maskedDotRadius * 1.45f
+            }
 
             symbolWidth = symbolPaint.measureText(currencySymbol)
-            intWidth = intPaint.measureText(intPart)
+            symbolPaint.getTextBounds(currencySymbol, 0, currencySymbol.length, symbolBounds)
+            startX = 0.5f * density - symbolBounds.left.toFloat()
+
+            intWidth = if (isMaskedDotsMode) {
+                4f * (maskedDotRadius * 2f) + 3f * maskedDotGap
+            } else {
+                intPaint.measureText(intPart)
+            }
             val decWidth = decPaint.measureText(decPart)
 
             val contentWidth = symbolWidth + symbolGap + intWidth + decWidth
-            totalWidth = ceil(contentWidth + horizontalPaddingPx * 2f).toInt().coerceAtLeast(1)
+            totalWidth = ceil(startX + contentWidth + horizontalPaddingPx).toInt().coerceAtLeast(1)
 
-            val fontMetrics = intPaint.fontMetrics
-            val contentHeight = fontMetrics.descent - fontMetrics.ascent
-            totalHeight = ceil(contentHeight + 4f * density).toInt().coerceAtLeast(1)
-            baselineY = 2f * density - fontMetrics.ascent
+            if (isMaskedDotsMode) {
+                baselineY = canonicalBaselineY
+                totalHeight = max(
+                    canonicalHeight,
+                    ceil(max(symbolBounds.height().toFloat(), maskedDotRadius * 2f) + 4f * density).toInt(),
+                )
+            } else {
+                intPaint.getTextBounds(intPart, 0, intPart.length, intBounds)
+                if (decPart.isNotEmpty()) {
+                    decPaint.getTextBounds(decPart, 0, decPart.length, decBounds)
+                } else {
+                    decBounds.setEmpty()
+                }
+                val maxBottom = maxOf(canonicalBottom, symbolBounds.bottom, intBounds.bottom, decBounds.bottom)
+                val topHeight = max(canonicalTop, maxOf(-symbolBounds.top, -intBounds.top, -decBounds.top).toFloat())
+                baselineY = 1.5f * density + topHeight
+                totalHeight = ceil(baselineY + maxBottom + 1.5f * density).toInt().coerceAtLeast(canonicalHeight)
+            }
 
             val overflows = totalWidth > maxWidth || totalHeight > maxHeight
             if (!overflows || currentSp <= 11f) {
@@ -162,19 +194,175 @@ object BalanceTypographyRenderer {
             currentSp = (currentSp - 1f).coerceAtLeast(11f)
         }
 
-        // 离屏位图光栅化
         val bitmap = createBitmap(totalWidth, totalHeight, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        var drawX = horizontalPaddingPx
-        // 1. 绘制货币符号
-        canvas.drawText(currencySymbol, drawX, baselineY, symbolPaint)
-        drawX += symbolWidth + symbolGap
-        // 2. 绘制整数部分
-        canvas.drawText(intPart, drawX, baselineY, intPaint)
-        drawX += intWidth
-        // 3. 绘制小数部分
-        canvas.drawText(decPart, drawX, baselineY, decPaint)
+        var drawX = startX
+        if (isMaskedDotsMode) {
+            val visualCenterY = (baselineY + refBounds.exactCenterY())
+                .coerceIn(maskedDotRadius + 1f, totalHeight - maskedDotRadius - 1f)
+            val symbolY = visualCenterY - symbolBounds.exactCenterY()
+            canvas.drawText(currencySymbol, drawX, symbolY, symbolPaint)
+            drawX += symbolWidth + symbolGap
+            var dotCenterX = drawX + maskedDotRadius
+            val step = maskedDotRadius * 2f + maskedDotGap
+            repeat(4) {
+                canvas.drawCircle(dotCenterX, visualCenterY, maskedDotRadius, intPaint)
+                dotCenterX += step
+            }
+        } else {
+            canvas.drawText(currencySymbol, drawX, baselineY, symbolPaint)
+            drawX += symbolWidth + symbolGap
+            canvas.drawText(intPart, drawX, baselineY, intPaint)
+            drawX += intWidth
+            canvas.drawText(decPart, drawX, baselineY, decPaint)
+        }
+
+        return bitmap
+    }
+
+    /**
+     * 将底部明细金额（赠送 / 充值）渲染为与主余额同源 SpaceGrotesk 字体的高清晰位图，
+     * 解决 Glance RemoteViews Text 无法加载自定义 TTF 而回退到系统粗体的问题。
+     */
+    fun renderAdaptiveSmallAmountBitmap(
+        context: Context,
+        currencySymbol: String,
+        amountStr: String,
+        sizeSp: Float = 15f,
+        maxWidthPx: Int = Int.MAX_VALUE,
+    ): Bitmap {
+        return renderSmallAmountBitmap(
+            context = context,
+            currencySymbol = currencySymbol,
+            amountStr = amountStr,
+            color = Color.argb(255, 255, 255, 255),
+            symbolColor = Color.argb(165, 255, 255, 255),
+            sizeSp = sizeSp,
+            maxWidthPx = maxWidthPx,
+        )
+    }
+
+    fun renderSmallAmountBitmap(
+        context: Context,
+        currencySymbol: String,
+        amountStr: String,
+        color: Int,
+        symbolColor: Int = color,
+        sizeSp: Float = 15f,
+        maxWidthPx: Int = Int.MAX_VALUE,
+    ): Bitmap {
+        val isMasked = amountStr.contains("•") || amountStr.contains("*")
+        val isPlaceholder = amountStr == "--" || amountStr == "—"
+        val artisticTypeface = getArtisticTypeface(context)
+        val density = context.resources.displayMetrics.density
+        val scaledDensity = context.resources.displayMetrics.scaledDensity.coerceAtLeast(1.0f)
+
+        val maxWidth = maxWidthPx.coerceIn(1, MAX_BITMAP_WIDTH_PX)
+        var currentSp = sizeSp.coerceAtLeast(10f)
+
+        val symbolPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+            typeface = artisticTypeface
+            this.color = symbolColor
+            isDither = true
+        }
+
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+            typeface = artisticTypeface
+            this.color = color
+            fontFeatureSettings = "tnum"
+            letterSpacing = if (isMasked) 0.06f else -0.02f
+            isDither = true
+        }
+
+        val horizontalPaddingPx = max(1f, ceil(1f * density))
+        val symbolGap = if (isMasked) max(2f, 3f * density) else max(1.5f, 2f * density)
+        val amountText = amountStr.trim()
+
+        var totalWidth = 0
+        var totalHeight = 0
+        var baselineY = 0f
+        var symbolWidth = 0f
+        var startX = horizontalPaddingPx
+
+        val symbolBounds = Rect()
+        val refBounds = Rect()
+        var smallDotRadius = 0f
+        var smallDotGap = 0f
+
+        while (true) {
+            val basePx = currentSp * scaledDensity
+            symbolPaint.textSize = basePx * 0.80f
+            paint.textSize = basePx
+
+            if (isPlaceholder) {
+                startX = horizontalPaddingPx
+                val placeholderWidth = paint.measureText(amountText)
+                totalWidth = ceil(placeholderWidth + horizontalPaddingPx * 2f).toInt().coerceAtLeast(1)
+            } else if (isMasked) {
+                symbolWidth = symbolPaint.measureText(currencySymbol)
+                symbolPaint.getTextBounds(currencySymbol, 0, currencySymbol.length, symbolBounds)
+                startX = 0.5f * density - symbolBounds.left.toFloat()
+                smallDotRadius = max(paint.textSize * 0.16f, 2.2f * density)
+                smallDotGap = smallDotRadius * 1.35f
+                val dotsWidth = 4f * (smallDotRadius * 2f) + 3f * smallDotGap
+                totalWidth = ceil(startX + symbolWidth + symbolGap + dotsWidth + horizontalPaddingPx)
+                    .toInt()
+                    .coerceAtLeast(1)
+            } else {
+                symbolWidth = symbolPaint.measureText(currencySymbol)
+                symbolPaint.getTextBounds(currencySymbol, 0, currencySymbol.length, symbolBounds)
+                startX = 0.5f * density - symbolBounds.left.toFloat()
+                val amountWidth = paint.measureText(amountText)
+                totalWidth = ceil(startX + symbolWidth + symbolGap + amountWidth + horizontalPaddingPx)
+                    .toInt()
+                    .coerceAtLeast(1)
+            }
+
+            val fontMetrics = paint.fontMetrics
+            val contentHeight = fontMetrics.descent - fontMetrics.ascent
+            val canonicalHeight = ceil(contentHeight + 2f * density).toInt().coerceAtLeast(1)
+            baselineY = 1f * density - fontMetrics.ascent
+
+            if (isMasked && !isPlaceholder) {
+                paint.getTextBounds("8", 0, 1, refBounds)
+                totalHeight = max(
+                    canonicalHeight,
+                    ceil(max(symbolBounds.height().toFloat(), smallDotRadius * 2f) + 2f * density).toInt(),
+                )
+            } else {
+                totalHeight = canonicalHeight
+            }
+
+            if (totalWidth <= maxWidth || currentSp <= 10f) {
+                break
+            }
+            currentSp = (currentSp - 0.5f).coerceAtLeast(10f)
+        }
+
+        val bitmap = createBitmap(totalWidth, totalHeight, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+
+        var drawX = startX
+        if (isPlaceholder) {
+            canvas.drawText(amountText, drawX, baselineY, paint)
+        } else if (isMasked) {
+            val visualCenterY = (baselineY + refBounds.exactCenterY())
+                .coerceIn(smallDotRadius + 1f, totalHeight - smallDotRadius - 1f)
+            val symbolY = visualCenterY - symbolBounds.exactCenterY()
+            canvas.drawText(currencySymbol, drawX, symbolY, symbolPaint)
+            drawX += symbolWidth + symbolGap
+            var dotCenterX = drawX + smallDotRadius
+            val step = smallDotRadius * 2f + smallDotGap
+            repeat(4) {
+                canvas.drawCircle(dotCenterX, visualCenterY, smallDotRadius, paint)
+                dotCenterX += step
+            }
+        } else {
+            canvas.drawText(currencySymbol, drawX, baselineY, symbolPaint)
+            drawX += symbolWidth + symbolGap
+            canvas.drawText(amountText, drawX, baselineY, paint)
+        }
 
         return bitmap
     }

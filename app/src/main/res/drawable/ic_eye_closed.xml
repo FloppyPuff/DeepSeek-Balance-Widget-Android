@@ -15,5 +15,5 @@
         android:strokeColor="@color/secondary_ink"
         android:strokeWidth="2"
         android:strokeLineCap="round"
-        android:pathData="M1,1l22,22" />
+        android:pathData="M3.5,3.5l17,17" />
 </vector>

@@ -30,6 +30,7 @@ data class MainUiState(
     val isConfigured: Boolean = false,
     val isLoading: Boolean = false,
     val balanceData: BalanceData? = null,
+    val lastUpdatedAt: String? = null,
     val errorMessage: String? = null,
     val successMessage: String? = null,
     val lowBalanceThreshold: Float = 5.0f,
@@ -39,7 +40,8 @@ data class MainUiState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val autoCheckUpdateEnabled: Boolean = true,
     val isPrivacyModeEnabled: Boolean = false,
-    val isLowBalanceNotificationEnabled: Boolean = true
+    val isLowBalanceNotificationEnabled: Boolean = true,
+    val useEnglishWidgetLabels: Boolean = false
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -66,6 +68,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val autoCheckUpdate = SecureKeyStore.isAutoCheckUpdateEnabled(context)
         val privacyMode = SecureKeyStore.isPrivacyModeEnabled(context)
         val lowBalanceNotification = SecureKeyStore.isLowBalanceNotificationEnabled(context)
+        val useEnglishWidgetLabels = SecureKeyStore.isUseEnglishWidgetLabels(context)
         val isConfigured = key.isNotBlank()
         val formattedThreshold = if (threshold % 1f == 0f) threshold.toInt().toString() else threshold.toString()
 
@@ -76,13 +79,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 maskedKey = masked,
                 isConfigured = isConfigured,
                 balanceData = cached.data ?: it.balanceData,
+                lastUpdatedAt = cached.updatedAt ?: it.lastUpdatedAt,
                 lowBalanceThreshold = threshold,
                 customThresholdInput = formattedThreshold,
                 syncIntervalMinutes = interval,
                 themeMode = themeMode,
                 autoCheckUpdateEnabled = autoCheckUpdate,
                 isPrivacyModeEnabled = privacyMode,
-                isLowBalanceNotificationEnabled = lowBalanceNotification
+                isLowBalanceNotificationEnabled = lowBalanceNotification,
+                useEnglishWidgetLabels = useEnglishWidgetLabels
             )
         }
 
@@ -151,13 +156,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             val syncResult = syncRepository.syncAllWidgets()
+            val updatedAt = BalanceCache.get(getApplication()).updatedAt
             syncResult.onSuccess { data ->
+                val msg = if (_uiState.value.isPrivacyModeEnabled) {
+                    "同步成功，小组件已更新"
+                } else {
+                    "同步成功：余额 ${data.currencySymbol}${data.totalBalance}，小组件已更新"
+                }
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         balanceData = data,
+                        lastUpdatedAt = updatedAt ?: it.lastUpdatedAt,
                         errorMessage = null,
-                        successMessage = "同步成功：余额 ${data.currencySymbol}${data.totalBalance}，小组件已同步更新"
+                        successMessage = msg
                     )
                 }
             }.onFailure { err ->
@@ -185,11 +197,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             val syncResult = syncRepository.syncAllWidgets()
+            val updatedAt = BalanceCache.get(getApplication()).updatedAt
             syncResult.onSuccess { data ->
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         balanceData = data,
+                        lastUpdatedAt = updatedAt ?: it.lastUpdatedAt,
                         successMessage = "凭证已加密保存 (AES256-GCM)，小组件已全量更新"
                     )
                 }
@@ -214,6 +228,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 maskedKey = null,
                 isConfigured = false,
                 balanceData = null,
+                lastUpdatedAt = null,
                 successMessage = "已彻底清空本地加密凭证"
             )
         }
@@ -241,6 +256,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val context = getApplication<Application>()
         SecureKeyStore.setLowBalanceNotificationEnabled(context, enabled)
         _uiState.update { it.copy(isLowBalanceNotificationEnabled = enabled) }
+    }
+
+    fun setUseEnglishWidgetLabels(enabled: Boolean) {
+        val context = getApplication<Application>()
+        SecureKeyStore.setUseEnglishWidgetLabels(context, enabled)
+        _uiState.update { it.copy(useEnglishWidgetLabels = enabled) }
+        viewModelScope.launch {
+            syncRepository.updateUseEnglishLabels(enabled)
+        }
     }
 
     fun checkForUpdates(currentVersion: String, isAuto: Boolean = false) {

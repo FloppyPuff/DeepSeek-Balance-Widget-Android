@@ -58,6 +58,26 @@ class WidgetSyncRepository(private val context: Context) {
     }
 
     /**
+     * 更新小组件底部明细标签语言并立即刷新所有桌面小组件
+     */
+    suspend fun updateUseEnglishLabels(enabled: Boolean) {
+        SecureKeyStore.setUseEnglishWidgetLabels(context, enabled)
+        val manager = GlanceAppWidgetManager(context)
+        val glanceIds = runCatching {
+            manager.getGlanceIds(DeepSeekBalanceWidget::class.java)
+        }.getOrDefault(emptyList())
+
+        glanceIds.forEach { id ->
+            runCatching {
+                updateAppWidgetState(context, id) { prefs ->
+                    prefs[WidgetPrefsKeys.USE_ENGLISH_LABELS] = enabled
+                }
+                DeepSeekBalanceWidget().update(context, id)
+            }
+        }
+    }
+
+    /**
      * 执行单组件同步刷新
      * @return Result<BalanceData> 同步结果
      */
@@ -89,6 +109,7 @@ class WidgetSyncRepository(private val context: Context) {
             updateAppWidgetState(context, glanceId) { prefs ->
                 prefs[WidgetPrefsKeys.IS_LOADING] = false
                 prefs[WidgetPrefsKeys.LAST_REFRESH_TIMESTAMP] = System.currentTimeMillis()
+                prefs[WidgetPrefsKeys.USE_ENGLISH_LABELS] = SecureKeyStore.isUseEnglishWidgetLabels(context)
 
                 result.onSuccess { data ->
                     prefs[WidgetPrefsKeys.TOTAL_BALANCE] = data.totalBalance
@@ -151,6 +172,7 @@ class WidgetSyncRepository(private val context: Context) {
                 updateAppWidgetState(context, id) { prefs ->
                     prefs[WidgetPrefsKeys.IS_LOADING] = false
                     prefs[WidgetPrefsKeys.LAST_REFRESH_TIMESTAMP] = System.currentTimeMillis()
+                    prefs[WidgetPrefsKeys.USE_ENGLISH_LABELS] = SecureKeyStore.isUseEnglishWidgetLabels(context)
 
                     result.onSuccess { data ->
                         prefs[WidgetPrefsKeys.TOTAL_BALANCE] = data.totalBalance

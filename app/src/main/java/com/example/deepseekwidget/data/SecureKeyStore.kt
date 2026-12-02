@@ -20,6 +20,7 @@ object SecureKeyStore {
     private const val KEY_THEME_MODE = "theme_mode"
     private const val KEY_AUTO_CHECK_UPDATE = "auto_check_update"
     private const val KEY_PRIVACY_MODE = "privacy_mode"
+    private const val KEY_USE_ENGLISH_WIDGET_LABELS = "use_english_widget_labels"
     private const val KEY_LAST_NOTIFIED_LOW_BALANCE_TIME = "last_notified_low_balance_time"
     private const val KEY_LAST_NOTIFIED_LOW_BALANCE_AMOUNT = "last_notified_low_balance_amount"
 
@@ -48,6 +49,9 @@ object SecureKeyStore {
 
     @Volatile
     private var cachedPrivacyMode: Boolean? = null
+
+    @Volatile
+    private var cachedUseEnglishWidgetLabels: Boolean? = null
 
     private fun getEncryptedPrefs(context: Context): SharedPreferences {
         return cachedPrefs ?: synchronized(this) {
@@ -215,6 +219,22 @@ object SecureKeyStore {
         runCatching {
             getEncryptedPrefs(context).edit()
                 .putBoolean(KEY_PRIVACY_MODE, enabled)
+                .apply()
+        }
+    }
+
+    fun isUseEnglishWidgetLabels(context: Context): Boolean {
+        cachedUseEnglishWidgetLabels?.let { return it }
+        return runCatching {
+            getEncryptedPrefs(context).getBoolean(KEY_USE_ENGLISH_WIDGET_LABELS, false)
+        }.getOrDefault(false).also { cachedUseEnglishWidgetLabels = it }
+    }
+
+    fun setUseEnglishWidgetLabels(context: Context, enabled: Boolean) {
+        cachedUseEnglishWidgetLabels = enabled
+        runCatching {
+            getEncryptedPrefs(context).edit()
+                .putBoolean(KEY_USE_ENGLISH_WIDGET_LABELS, enabled)
                 .apply()
         }
     }
