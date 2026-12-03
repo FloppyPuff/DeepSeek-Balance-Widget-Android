@@ -2,21 +2,22 @@ package com.example.deepseekwidget.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.EaseIn
-import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
@@ -43,11 +45,17 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,18 +66,29 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
+import com.example.deepseekwidget.R
+import com.example.deepseekwidget.ui.haptics.LocalLinenHaptics
 import com.example.deepseekwidget.ui.theme.LinenCobaltRadius
 import com.example.deepseekwidget.ui.theme.LinenCobaltSpacing
 import com.example.deepseekwidget.ui.theme.LinenCobaltTypography
@@ -77,45 +96,58 @@ import com.example.deepseekwidget.ui.theme.LinenMonoFont
 import com.example.deepseekwidget.ui.theme.LinenMotion
 import com.example.deepseekwidget.ui.theme.LinenUiFont
 import com.example.deepseekwidget.ui.theme.LocalLinenColors
+import com.example.deepseekwidget.ui.theme.appStr
 import com.example.deepseekwidget.ui.theme.rememberReducedMotion
 import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
-private val BottomProgressiveEase = CubicBezierEasing(0.18f, 0.72f, 0.35f, 1.0f)
+private val COLLAPSED_BAR_HEIGHT = 44.dp
+private val TOP_BAR_BLUR_HEIGHT = 48.dp
+private val HEADER_COLLAPSE_DISTANCE = 44.dp
 
 @Composable
-private fun rememberProgressiveEdgeBlurStyle(
-    blurRadius: Dp,
-    tintAlpha: Float,
-    easing: Easing,
-    startIntensity: Float,
-    endIntensity: Float,
+fun rememberFrostedGlassBlurStyle(
+    blurRadius: Dp = 24.dp,
+    lightTintAlpha: Float = 0.76f,
+    darkTintAlpha: Float = 0.72f,
+    fallbackAlpha: Float = 0.96f,
+    backgroundBase: Color = LocalLinenColors.current.floatingBar,
 ): HazeBlurStyle {
     val colors = LocalLinenColors.current
-    return remember(colors.paper, colors.isDark, blurRadius, tintAlpha, easing, startIntensity, endIntensity) {
+    return remember(
+        colors.floatingBar,
+        backgroundBase,
+        colors.isDark,
+        blurRadius,
+        lightTintAlpha,
+        darkTintAlpha,
+        fallbackAlpha,
+    ) {
         HazeBlurStyle {
             blurRadius(blurRadius)
-            noiseFactor(if (colors.isDark) 0.04f else 0.02f)
-            backgroundColor(colors.paper)
+            noiseFactor(if (colors.isDark) 0.03f else 0.015f)
+            backgroundColor(backgroundBase)
             colorEffects(
                 listOf(
-                    HazeColorEffect.tint(colors.paper.copy(alpha = tintAlpha)),
+                    HazeColorEffect.tint(
+                        backgroundBase.copy(
+                            alpha = if (colors.isDark) darkTintAlpha else lightTintAlpha,
+                        ),
+                    ),
                 ),
             )
             fallbackColorEffect(
-                HazeColorEffect.tint(colors.paper.copy(alpha = 0.92f)),
-            )
-            progressive(
-                HazeProgressive.verticalGradient(
-                    easing = easing,
-                    startIntensity = startIntensity,
-                    endIntensity = endIntensity,
+                HazeColorEffect.tint(
+                    backgroundBase.copy(alpha = fallbackAlpha),
                 ),
             )
         }
@@ -123,28 +155,231 @@ private fun rememberProgressiveEdgeBlurStyle(
 }
 
 @Composable
-fun LinenTopStatusScrim(
+fun LinenCollapsingTopBar(
+    title: String,
+    scrollState: ScrollState,
     hazeState: HazeState,
     modifier: Modifier = Modifier,
+    suppressTitle: Boolean = false,
 ) {
     val colors = LocalLinenColors.current
-    val blurStyle = rememberProgressiveEdgeBlurStyle(
-        blurRadius = 18.dp,
-        tintAlpha = if (colors.isDark) 0.62f else 0.66f,
-        easing = EaseIn,
-        startIntensity = 1f,
-        endIntensity = 0f,
-    )
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .hazeBlur(
-                input = HazeInput.Sources(hazeState),
-                style = blurStyle,
+    val haptics = LocalLinenHaptics.current
+    val reducedMotion = rememberReducedMotion()
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val titleToastAlpha by animateFloatAsState(
+        targetValue = if (suppressTitle) 0f else 1f,
+        animationSpec = if (reducedMotion) {
+            tween(durationMillis = LinenMotion.REDUCED_MOTION_FADE_MS)
+        } else {
+            tween(
+                durationMillis = if (suppressTitle) 150 else 220,
+                delayMillis = if (suppressTitle) 0 else 55,
+                easing = LinenMotion.EmphasizedEasing,
             )
-            .statusBarsPadding()
-            .height(22.dp),
+        },
+        label = "topBarTitleToastAlpha",
     )
+    val titleToastScale by animateFloatAsState(
+        targetValue = if (suppressTitle && !reducedMotion) 0.96f else 1f,
+        animationSpec = if (reducedMotion) {
+            tween(0)
+        } else {
+            tween(
+                durationMillis = if (suppressTitle) 150 else 220,
+                delayMillis = if (suppressTitle) 0 else 55,
+                easing = LinenMotion.EmphasizedEasing,
+            )
+        },
+        label = "topBarTitleToastScale",
+    )
+    val titleToastOffsetPx by animateFloatAsState(
+        targetValue = if (suppressTitle && !reducedMotion) with(density) { (-4).dp.toPx() } else 0f,
+        animationSpec = if (reducedMotion) {
+            tween(0)
+        } else {
+            tween(
+                durationMillis = if (suppressTitle) 150 else 220,
+                delayMillis = if (suppressTitle) 0 else 55,
+                easing = LinenMotion.EmphasizedEasing,
+            )
+        },
+        label = "topBarTitleToastOffsetY",
+    )
+    val glassBlurStyle = rememberFrostedGlassBlurStyle(
+        blurRadius = 28.dp,
+        lightTintAlpha = 0.92f,
+        darkTintAlpha = 0.93f,
+        fallbackAlpha = 0.98f,
+        backgroundBase = colors.paper,
+    )
+    val collapsePx = with(density) { HEADER_COLLAPSE_DISTANCE.toPx() }
+
+    val progress by remember(scrollState, collapsePx) {
+        derivedStateOf {
+            (scrollState.value / collapsePx).coerceIn(0f, 1f)
+        }
+    }
+
+    LaunchedEffect(scrollState, collapsePx, reducedMotion) {
+        snapshotFlow { scrollState.isScrollInProgress }
+            .distinctUntilChanged()
+            .collect { inProgress ->
+                if (!inProgress && !reducedMotion && scrollState.maxValue >= collapsePx) {
+                    val fraction = scrollState.value / collapsePx
+                    if (fraction in 0.05f..0.95f) {
+                        val target = if (fraction >= 0.5f) collapsePx.roundToInt() else 0
+                        scrollState.animateScrollTo(
+                            value = target,
+                            animationSpec = tween(
+                                durationMillis = 200,
+                                easing = LinenMotion.EmphasizedEasing,
+                            ),
+                        )
+                    }
+                }
+            }
+    }
+
+    val compactReached by remember(scrollState, collapsePx) {
+        derivedStateOf { scrollState.value >= collapsePx }
+    }
+    val reducedCompactAlpha by animateFloatAsState(
+        targetValue = if (compactReached) 1f else 0f,
+        animationSpec = tween(durationMillis = LinenMotion.REDUCED_MOTION_FADE_MS),
+        label = "reducedHeaderAlpha",
+    )
+
+    val backdropAlpha = if (reducedMotion) {
+        reducedCompactAlpha
+    } else {
+        ((progress - 0.14f) / 0.86f).coerceIn(0f, 1f)
+    }
+
+    val canTapToTop = if (reducedMotion) compactReached else progress >= 0.45f
+    val onBarClick: () -> Unit = {
+        haptics.tick()
+        scope.launch {
+            if (reducedMotion) {
+                scrollState.scrollTo(0)
+            } else {
+                scrollState.animateScrollTo(
+                    value = 0,
+                    animationSpec = tween(
+                        durationMillis = 280,
+                        easing = LinenMotion.EmphasizedEasing,
+                    ),
+                )
+            }
+        }
+    }
+
+    Box(modifier = modifier.fillMaxWidth()) {
+        if (backdropAlpha > 0.01f) {
+            val topHairlineColor = if (colors.isDark) Color(0x12FFFFFF) else Color(0x0D000000)
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer { alpha = backdropAlpha }
+                        .hazeBlur(
+                            input = HazeInput.Sources(hazeState),
+                            style = glassBlurStyle,
+                        )
+                        .statusBarsPadding()
+                        .height(TOP_BAR_BLUR_HEIGHT),
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .graphicsLayer { alpha = backdropAlpha }
+                        .height(0.5.dp)
+                        .background(topHairlineColor),
+                )
+            }
+            if (canTapToTop) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .height(TOP_BAR_BLUR_HEIGHT)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onBarClick,
+                        ),
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Box(
+                modifier = Modifier
+                    .widthIn(max = 560.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = LinenCobaltSpacing.margin),
+            ) {
+                if (reducedMotion) {
+                    if (!compactReached) {
+                        val expandedTopPx = with(density) { 16.dp.toPx() }
+                        Text(
+                            text = title,
+                            color = colors.ink,
+                            style = LinenCobaltTypography.largeTitle,
+                            maxLines = 1,
+                            modifier = Modifier.graphicsLayer {
+                                translationY = expandedTopPx - scrollState.value.toFloat()
+                                alpha = titleToastAlpha
+                            },
+                        )
+                    }
+                    if (reducedCompactAlpha > 0.01f) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(COLLAPSED_BAR_HEIGHT)
+                                .graphicsLayer { alpha = reducedCompactAlpha * titleToastAlpha },
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            Text(
+                                text = title,
+                                color = colors.ink,
+                                style = LinenCobaltTypography.largeTitle.copy(
+                                    fontSize = 19.sp,
+                                    lineHeight = 23.sp,
+                                ),
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                } else {
+                    val titleScale = lerp(1f, 19f / 29f, progress)
+                    val titleTopPx = with(density) {
+                        lerp(16f, 10.5f, progress).dp.toPx()
+                    }
+                    Text(
+                        text = title,
+                        color = colors.ink,
+                        style = LinenCobaltTypography.largeTitle,
+                        maxLines = 1,
+                        modifier = Modifier.graphicsLayer {
+                            transformOrigin = TransformOrigin(0f, 0f)
+                            scaleX = titleScale * titleToastScale
+                            scaleY = titleScale * titleToastScale
+                            translationY = titleTopPx + titleToastOffsetPx
+                            alpha = titleToastAlpha
+                        },
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -176,7 +411,10 @@ fun LinenRuledSectionHead(
             }
             Spacer(Modifier.weight(1f))
             if (countText != null) {
-                LinenPill(text = countText, urgent = urgentPill)
+                LinenPill(
+                    text = countText,
+                    tone = if (urgentPill) LinenPillTone.COBALT else LinenPillTone.NEUTRAL,
+                )
             }
             if (trailingContent != null) {
                 if (countText != null) {
@@ -213,10 +451,10 @@ fun LinenGroupedCard(
         Modifier.dropShadow(
             shape = LinenCobaltRadius.CardShape,
             shadow = Shadow(
-                radius = 6.dp,
+                radius = 5.dp,
                 color = colors.ink,
-                offset = DpOffset(0.dp, 2.dp),
-                alpha = 0.025f,
+                offset = DpOffset(0.dp, 1.5.dp),
+                alpha = 0.02f,
             ),
         )
     } else {
@@ -230,7 +468,7 @@ fun LinenGroupedCard(
             .background(colors.card)
             .border(
                 width = if (colors.isDark) 1.dp else 0.75.dp,
-                color = colors.hairline.copy(alpha = if (colors.isDark) 0.65f else 0.55f),
+                color = if (colors.isDark) colors.hairline.copy(alpha = 0.65f) else colors.hairline,
                 shape = LinenCobaltRadius.CardShape,
             ),
         content = content,
@@ -260,16 +498,25 @@ fun LinenFullDivider(modifier: Modifier = Modifier) {
     )
 }
 
+enum class LinenPillTone {
+    NEUTRAL,
+    COBALT,
+    DANGER,
+}
+
 @Composable
 fun LinenPill(
     text: String,
     modifier: Modifier = Modifier,
-    urgent: Boolean = false,
+    tone: LinenPillTone = LinenPillTone.NEUTRAL,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = LocalLinenColors.current
-    val bg = if (urgent) colors.cobaltSoft else colors.well
-    val fg = if (urgent) colors.cobalt else colors.secondary
+    val (bg, fg) = when (tone) {
+        LinenPillTone.DANGER -> colors.dangerSoft to colors.danger
+        LinenPillTone.COBALT -> colors.cobaltSoft to colors.cobalt
+        LinenPillTone.NEUTRAL -> colors.well to colors.secondary
+    }
 
     Box(
         modifier = modifier
@@ -396,7 +643,7 @@ fun LinenListRow(
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                 contentDescription = null,
-                tint = colors.tertiary,
+                tint = colors.tertiary.copy(alpha = 0.75f),
                 modifier = Modifier.size(16.dp),
             )
         } else if (showChevron) {
@@ -413,17 +660,19 @@ fun LinenListRow(
 
 @Composable
 fun LinenExpandableRow(
-    icon: ImageVector,
     label: String,
     expanded: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
     trailingText: String? = null,
     trailingMono: Boolean = false,
     trailingPillText: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalLinenColors.current
+    val haptics = LocalLinenHaptics.current
     val reducedMotion = rememberReducedMotion()
     val colorDuration = if (reducedMotion) LinenMotion.REDUCED_MOTION_FADE_MS else 220
     val rotation by animateFloatAsState(
@@ -456,7 +705,14 @@ fun LinenExpandableRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 52.dp)
-                .clickable(role = Role.Button, onClick = onToggle)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Button,
+                ) {
+                    haptics.tick()
+                    onToggle()
+                }
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -464,12 +720,15 @@ fun LinenExpandableRow(
                 modifier = Modifier.size(LinenCobaltSpacing.iconSlot),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = colors.secondary,
-                    modifier = Modifier.size(20.dp),
-                )
+                when {
+                    leadingIcon != null -> leadingIcon()
+                    icon != null -> Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = colors.secondary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
             Spacer(Modifier.width(LinenCobaltSpacing.iconTextGap))
             Text(
@@ -535,7 +794,7 @@ fun LinenExpandableRow(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(colors.paper.copy(alpha = if (colors.isDark) 0.45f else 0.55f)),
+                    .background(colors.drawer),
             ) {
                 LinenFullDivider()
                 content()
@@ -605,13 +864,20 @@ fun LinenSwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    hapticOnToggle: Boolean = true,
 ) {
     val colors = LocalLinenColors.current
+    val haptics = LocalLinenHaptics.current
     Row(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
-            .clickable(role = Role.Switch) { onCheckedChange(!checked) }
+            .clickable(role = Role.Switch) {
+                if (hapticOnToggle) {
+                    haptics.click()
+                }
+                onCheckedChange(!checked)
+            }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -658,12 +924,12 @@ private fun LinenCompactSwitch(
         label = "switchThumbX",
     )
     val trackColor by animateColorAsState(
-        targetValue = if (checked) colors.cobalt else colors.well,
+        targetValue = if (checked) colors.cobaltFill else colors.well,
         animationSpec = tween(durationMillis = animMs, easing = LinenMotion.EmphasizedEasing),
         label = "switchTrackColor",
     )
     val borderColor by animateColorAsState(
-        targetValue = if (checked) colors.cobalt else colors.hairline,
+        targetValue = if (checked) colors.cobaltFill else colors.hairline,
         animationSpec = tween(durationMillis = animMs, easing = LinenMotion.EmphasizedEasing),
         label = "switchBorderColor",
     )
@@ -712,6 +978,7 @@ fun LinenSegmentedPillRow(
 ) {
     if (options.isEmpty()) return
     val colors = LocalLinenColors.current
+    val haptics = LocalLinenHaptics.current
     val reducedMotion = rememberReducedMotion()
     val hasValidSelection = selectedIndex in options.indices
     val maxIndex = (options.size - 1).coerceAtLeast(0)
@@ -769,91 +1036,114 @@ fun LinenSegmentedPillRow(
         label = "segPillAlpha",
     )
 
-    val wellColor = colors.well
-    val activeColor = colors.cobalt
+    val thumbBg = if (colors.isDark) Color(0xFF2E323D) else Color.White
+    val thumbBorder = if (colors.isDark) Color.White.copy(alpha = 0.08f) else colors.ink.copy(alpha = 0.06f)
+    val trackBorder = if (colors.isDark) colors.hairline.copy(alpha = 0.5f) else colors.ink.copy(alpha = 0.04f)
+    val density = LocalDensity.current
 
-    Row(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(34.dp)
-            .drawBehind {
-                val count = options.size
-                val gapPx = 8.dp.toPx()
-                val slotWidth = (size.width - gapPx * (count - 1)) / count
-                val slotStep = slotWidth + gapPx
-                val baseRadius = size.height / 2f
-
-                for (i in 0 until count) {
-                    drawRoundRect(
-                        color = wellColor,
-                        topLeft = Offset(i * slotStep, 0f),
-                        size = Size(slotWidth, size.height),
-                        cornerRadius = CornerRadius(baseRadius, baseRadius),
-                    )
-                }
-
-                if (!reducedMotion && highlightAlpha > 0.005f) {
-                    val minEdge = min(leftProgress, rightProgress)
-                    val maxEdge = max(leftProgress, rightProgress)
-                    val spread = (maxEdge - minEdge).coerceIn(0f, max(1f, count - 1f))
-                    val stretchFactor = (spread / 0.35f).coerceIn(0f, 1f)
-                    val pillHeight = size.height * (1f - 0.12f * stretchFactor)
-                    val pillTop = (size.height - pillHeight) / 2f
-                    val pillLeft = minEdge * slotStep
-                    val pillRight = maxEdge * slotStep + slotWidth
-                    val radius = pillHeight / 2f
-
-                    drawRoundRect(
-                        color = activeColor.copy(alpha = highlightAlpha),
-                        topLeft = Offset(pillLeft, pillTop),
-                        size = Size((pillRight - pillLeft).coerceAtLeast(pillHeight), pillHeight),
-                        cornerRadius = CornerRadius(radius, radius),
-                    )
-                }
-            },
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .height(38.dp)
+            .clip(CircleShape)
+            .background(colors.well)
+            .border(0.6.dp, trackBorder, CircleShape)
+            .padding(3.dp),
     ) {
-        options.forEachIndexed { index, label ->
-            val selected = index == selectedIndex
-            val fgColor by animateColorAsState(
-                targetValue = if (selected) colors.onCobalt else colors.text,
-                animationSpec = tween(
-                    durationMillis = if (reducedMotion) LinenMotion.REDUCED_MOTION_FADE_MS else 220,
-                    easing = LinenMotion.EmphasizedEasing,
-                ),
-                label = "segTextColor$index",
-            )
-            val reducedBgColor by animateColorAsState(
-                targetValue = if (selected && reducedMotion) colors.cobalt else Color.Transparent,
-                animationSpec = tween(LinenMotion.REDUCED_MOTION_FADE_MS),
-                label = "segReducedBg$index",
-            )
+        val count = options.size
+        val innerWidthPx = with(density) { maxWidth.toPx() }
+        val slotWidthPx = innerWidthPx / count
 
+        if (!reducedMotion && highlightAlpha > 0.005f && slotWidthPx > 0f) {
+            val minEdge = min(leftProgress, rightProgress)
+            val maxEdge = max(leftProgress, rightProgress)
+            val spread = (maxEdge - minEdge).coerceIn(0f, max(1f, count - 1f))
+            val stretchFactor = (spread / 0.35f).coerceIn(0f, 1f)
+            val thumbLeftPx = minEdge * slotWidthPx
+            val thumbWidthPx = (maxEdge - minEdge) * slotWidthPx + slotWidthPx
+            val thumbWidthDp = with(density) { thumbWidthPx.toDp() }
+            val thumbShadow = if (!colors.isDark) {
+                Modifier.dropShadow(
+                    shape = CircleShape,
+                    shadow = Shadow(
+                        radius = 4.dp,
+                        color = colors.ink,
+                        offset = DpOffset(0.dp, 1.dp),
+                        alpha = 0.08f * highlightAlpha,
+                    ),
+                )
+            } else {
+                Modifier
+            }
             Box(
                 modifier = Modifier
-                    .weight(1f)
+                    .offset { IntOffset(thumbLeftPx.roundToInt(), 0) }
+                    .width(thumbWidthDp)
                     .fillMaxHeight()
-                    .clip(LinenCobaltRadius.PillShape)
-                    .background(reducedBgColor)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        role = Role.RadioButton,
-                    ) { onSelect(index) }
-                    .padding(horizontal = if (options.size >= 5) 4.dp else 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = label,
-                    color = fgColor,
-                    fontFamily = LinenUiFont,
-                    fontSize = if (options.size >= 5) 13.5.sp else 14.sp,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
+                    .graphicsLayer {
+                        scaleY = 1f - 0.10f * stretchFactor
+                        alpha = highlightAlpha
+                    }
+                    .then(thumbShadow)
+                    .clip(CircleShape)
+                    .background(thumbBg)
+                    .border(0.5.dp, thumbBorder, CircleShape),
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            options.forEachIndexed { index, label ->
+                val selected = index == selectedIndex
+                val fgColor by animateColorAsState(
+                    targetValue = if (selected) colors.ink else colors.secondary,
+                    animationSpec = tween(
+                        durationMillis = if (reducedMotion) LinenMotion.REDUCED_MOTION_FADE_MS else 220,
+                        easing = LinenMotion.EmphasizedEasing,
+                    ),
+                    label = "segTextColor$index",
                 )
+                val reducedThumbModifier = if (reducedMotion && selected) {
+                    Modifier
+                        .clip(CircleShape)
+                        .background(thumbBg)
+                        .border(0.5.dp, thumbBorder, CircleShape)
+                } else {
+                    Modifier
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .then(reducedThumbModifier)
+                        .clip(LinenCobaltRadius.PillShape)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.RadioButton,
+                        ) {
+                            if (index != selectedIndex) {
+                                haptics.tick()
+                                onSelect(index)
+                            }
+                        }
+                        .padding(horizontal = if (options.size >= 5) 2.dp else 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = label,
+                        color = fgColor,
+                        fontFamily = LinenUiFont,
+                        fontSize = if (options.size >= 5) 13.sp else 13.5.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -902,39 +1192,21 @@ fun LinenFloatingTabBar(
     onSelect: (Int) -> Unit,
     hazeState: HazeState,
     modifier: Modifier = Modifier,
+    swipePositionProvider: (() -> Float)? = null,
+    isSwipeActive: Boolean = false,
 ) {
     val colors = LocalLinenColors.current
+    val haptics = LocalLinenHaptics.current
     val reducedMotion = rememberReducedMotion()
     val tabs = listOf(
-        "余额" to Icons.Outlined.AccountBalanceWallet,
-        "设置" to Icons.Outlined.Settings,
+        appStr(R.string.tab_balance) to Icons.Outlined.AccountBalanceWallet,
+        appStr(R.string.tab_settings) to Icons.Outlined.Settings,
     )
-    val bottomBlurStyle = rememberProgressiveEdgeBlurStyle(
-        blurRadius = 20.dp,
-        tintAlpha = if (colors.isDark) 0.66f else 0.68f,
-        easing = BottomProgressiveEase,
-        startIntensity = 0f,
-        endIntensity = 1f,
-    )
-    val pillBlurStyle = remember(colors.floatingBar, colors.isDark) {
-        HazeBlurStyle {
-            blurRadius(24.dp)
-            noiseFactor(if (colors.isDark) 0.05f else 0.03f)
-            backgroundColor(colors.floatingBar)
-            colorEffects(
-                listOf(
-                    HazeColorEffect.tint(
-                        colors.floatingBar.copy(alpha = if (colors.isDark) 0.72f else 0.76f),
-                    ),
-                ),
-            )
-            fallbackColorEffect(
-                HazeColorEffect.tint(
-                    colors.floatingBar.copy(alpha = 0.96f),
-                ),
-            )
-        }
-    }
+    val pillBlurStyle = rememberFrostedGlassBlurStyle()
+
+    val density = LocalDensity.current
+    val currentSelectedIndex by rememberUpdatedState(selectedIndex)
+    val currentOnSelect by rememberUpdatedState(onSelect)
 
     var previousIndex by remember { mutableIntStateOf(selectedIndex) }
     var movingRight by remember { mutableStateOf(true) }
@@ -943,7 +1215,13 @@ fun LinenFloatingTabBar(
         previousIndex = selectedIndex
     }
 
-    val targetPos = selectedIndex.toFloat()
+    var isDragging by remember { mutableStateOf(false) }
+    var dragProgress by remember { mutableFloatStateOf(selectedIndex.toFloat()) }
+    var dragMovingRight by remember { mutableStateOf(true) }
+    var rowWidthPx by remember { mutableFloatStateOf(with(density) { 190.dp.toPx() }) }
+
+    val targetPos = if (isDragging) dragProgress else selectedIndex.toFloat()
+    val activeMovingRight = if (isDragging) dragMovingRight else movingRight
     val leadSpec = tween<Float>(
         durationMillis = if (reducedMotion) 0 else LinenMotion.TAB_CAPSULE_LEAD_MS,
         easing = LinenMotion.EmphasizedEasing,
@@ -952,59 +1230,196 @@ fun LinenFloatingTabBar(
         durationMillis = if (reducedMotion) 0 else LinenMotion.TAB_CAPSULE_MS,
         easing = LinenMotion.EmphasizedEasing,
     )
+    val effectiveLeadSpec = when {
+        reducedMotion -> tween<Float>(0)
+        isDragging -> tween<Float>(durationMillis = 28)
+        else -> leadSpec
+    }
+    val effectiveTrailSpec = when {
+        reducedMotion -> tween<Float>(0)
+        isDragging -> tween<Float>(durationMillis = 90)
+        else -> trailSpec
+    }
 
-    // 前缘先走、后缘跟进：向右切换时右缘领先、左缘跟进；向左切换时左缘领先、右缘跟进
+    // 前缘先走、后缘跟进：向右切换时右缘领先、左缘跟进；向左切换时左缘领先、右缘跟进；拖拽时保留柔韧跟手形变
     val leftProgress by animateFloatAsState(
         targetValue = targetPos,
-        animationSpec = if (movingRight) trailSpec else leadSpec,
+        animationSpec = if (activeMovingRight) effectiveTrailSpec else effectiveLeadSpec,
         label = "tabPillLeft",
     )
     val rightProgress by animateFloatAsState(
         targetValue = targetPos,
-        animationSpec = if (movingRight) leadSpec else trailSpec,
+        animationSpec = if (activeMovingRight) effectiveLeadSpec else effectiveTrailSpec,
         label = "tabPillRight",
     )
     val pillColor = colors.cobaltSoft
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .hazeBlur(
-                input = HazeInput.Sources(hazeState),
-                style = bottomBlurStyle,
+    val pillShadowModifier = if (!colors.isDark) {
+        listOf(
+            Shadow(
+                radius = 12.dp,
+                color = colors.ink,
+                offset = DpOffset(0.dp, 4.dp),
+                alpha = 0.08f,
+            ),
+            Shadow(
+                radius = 2.5.dp,
+                color = colors.ink,
+                offset = DpOffset(0.dp, 1.dp),
+                alpha = 0.035f,
+            ),
+        ).fold<Shadow, Modifier>(Modifier) { acc, shadowSpec ->
+            acc.dropShadow(
+                shape = CircleShape,
+                shadow = shadowSpec,
             )
-            .navigationBarsPadding()
-            .padding(start = LinenCobaltSpacing.margin, end = LinenCobaltSpacing.margin, top = 36.dp, bottom = 12.dp),
-        contentAlignment = Alignment.Center,
+        }
+    } else {
+        Modifier
+    }
+    val pillRimColor = if (colors.isDark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.72f)
+
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.BottomCenter,
     ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(38.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to Color.Transparent,
+                            0.48f to colors.paper.copy(alpha = 0.56f),
+                            0.72f to colors.paper,
+                            1.0f to colors.paper,
+                        ),
+                    ),
+            )
+            Spacer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.paper)
+                    .navigationBarsPadding(),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .navigationBarsPadding()
+                .padding(start = LinenCobaltSpacing.margin, end = LinenCobaltSpacing.margin, top = 8.dp, bottom = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
         Box(
             modifier = Modifier
                 .width(200.dp)
                 .height(52.dp)
-                .shadow(
-                    elevation = if (colors.isDark) 0.dp else 10.dp,
-                    shape = CircleShape,
-                    ambientColor = Color(0x180F1115),
-                    spotColor = Color(0x180F1115),
-                )
+                .then(pillShadowModifier)
                 .clip(CircleShape)
                 .hazeBlur(
                     input = HazeInput.Sources(hazeState),
                     style = pillBlurStyle,
                 )
-                .border(1.dp, colors.hairline.copy(alpha = 0.85f), CircleShape)
+                .border(1.dp, pillRimColor, CircleShape)
+                .pointerInput(density, haptics) {
+                    val touchSlop = viewConfiguration.touchSlop
+                    val gapPx = with(density) { 6.dp.toPx() }
+                    val quickFlingVelocityPx = with(density) { 280.dp.toPx() }
+
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val tracker = VelocityTracker()
+                        tracker.addPosition(down.uptimeMillis, down.position)
+                        var dragStarted = false
+                        var activeProgress = currentSelectedIndex.toFloat()
+                        var liveTargetIndex = currentSelectedIndex
+
+                        try {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (change.changedToUpIgnoreConsumed()) {
+                                    tracker.addPosition(change.uptimeMillis, change.position)
+                                    if (dragStarted) {
+                                        val velocityX = tracker.calculateVelocity().x
+                                        val finalIndex = when {
+                                            velocityX > quickFlingVelocityPx -> 1
+                                            velocityX < -quickFlingVelocityPx -> 0
+                                            activeProgress >= 0.5f -> 1
+                                            else -> 0
+                                        }
+                                        if (finalIndex != currentSelectedIndex) {
+                                            haptics.tick()
+                                            currentOnSelect(finalIndex)
+                                        }
+                                    }
+                                    break
+                                }
+                                if (!change.pressed) break
+
+                                val totalDx = change.position.x - down.position.x
+                                val totalDy = change.position.y - down.position.y
+                                if (!dragStarted) {
+                                    if (abs(totalDx) > touchSlop && abs(totalDx) > abs(totalDy)) {
+                                        dragStarted = true
+                                        isDragging = true
+                                        dragProgress = currentSelectedIndex.toFloat()
+                                        dragMovingRight = totalDx > 0f
+                                        activeProgress = dragProgress
+                                        liveTargetIndex = currentSelectedIndex
+                                        change.consume()
+                                        tracker.addPosition(change.uptimeMillis, change.position)
+                                    } else if (abs(totalDy) > touchSlop) {
+                                        break
+                                    }
+                                } else {
+                                    val deltaX = change.positionChange().x
+                                    change.consume()
+                                    tracker.addPosition(change.uptimeMillis, change.position)
+                                    val slotStepPx = ((rowWidthPx - gapPx) / 2f + gapPx).coerceAtLeast(1f)
+                                    if (deltaX != 0f) {
+                                        dragMovingRight = deltaX > 0f
+                                    }
+                                    activeProgress = (activeProgress + deltaX / slotStepPx).coerceIn(0f, 1f)
+                                    dragProgress = activeProgress
+
+                                    val crossedIndex = when {
+                                        liveTargetIndex == 0 && activeProgress >= 0.55f -> 1
+                                        liveTargetIndex == 1 && activeProgress <= 0.45f -> 0
+                                        else -> liveTargetIndex
+                                    }
+                                    if (crossedIndex != liveTargetIndex) {
+                                        liveTargetIndex = crossedIndex
+                                        if (crossedIndex != currentSelectedIndex) {
+                                            haptics.tick()
+                                            currentOnSelect(crossedIndex)
+                                        }
+                                    }
+                                }
+                            }
+                        } finally {
+                            isDragging = false
+                        }
+                    }
+                }
                 .padding(5.dp),
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxSize()
+                    .onSizeChanged { size -> rowWidthPx = size.width.toFloat() }
                     .drawBehind {
                         if (!reducedMotion) {
                             val gapPx = 6.dp.toPx()
                             val slotWidth = (size.width - gapPx) / 2f
                             val slotStep = slotWidth + gapPx
-                            val minEdge = min(leftProgress, rightProgress)
-                            val maxEdge = max(leftProgress, rightProgress)
+                            val liveSwipe = if (isSwipeActive && !isDragging) {
+                                swipePositionProvider?.invoke()?.coerceIn(0f, 1f)
+                            } else {
+                                null
+                            }
+                            val minEdge = liveSwipe ?: min(leftProgress, rightProgress)
+                            val maxEdge = liveSwipe ?: max(leftProgress, rightProgress)
                             val spread = (maxEdge - minEdge).coerceIn(0f, 1f)
                             // 胶囊伸展至最长处时高度轻压约 15%，到达后恢复落位
                             val stretchFactor = (spread / 0.35f).coerceIn(0f, 1f)
@@ -1026,7 +1441,12 @@ fun LinenFloatingTabBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 tabs.forEachIndexed { index, (label, icon) ->
-                    val selected = index == selectedIndex
+                    val visualSelectedIndex = if (isDragging) {
+                        if (dragProgress >= 0.5f) 1 else 0
+                    } else {
+                        selectedIndex
+                    }
+                    val selected = index == visualSelectedIndex
                     val colorDuration = if (reducedMotion) LinenMotion.REDUCED_MOTION_FADE_MS else 260
                     val contentColor by animateColorAsState(
                         targetValue = if (selected) colors.cobalt else colors.secondary,
@@ -1048,7 +1468,12 @@ fun LinenFloatingTabBar(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
                                 role = Role.Tab,
-                            ) { onSelect(index) },
+                            ) {
+                                if (index != selectedIndex) {
+                                    haptics.tick()
+                                    onSelect(index)
+                                }
+                            },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
@@ -1071,6 +1496,7 @@ fun LinenFloatingTabBar(
                     }
                 }
             }
+        }
         }
     }
 }

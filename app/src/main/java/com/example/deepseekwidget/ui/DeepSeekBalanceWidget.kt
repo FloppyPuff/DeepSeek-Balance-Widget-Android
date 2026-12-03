@@ -42,7 +42,11 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.example.deepseekwidget.R
 import com.example.deepseekwidget.data.BalanceCache
+import com.example.deepseekwidget.data.LocaleHelper
 import com.example.deepseekwidget.data.SecureKeyStore
+import com.example.deepseekwidget.ui.model.BalanceStatusKind
+import com.example.deepseekwidget.ui.model.BalanceVisualState
+import com.example.deepseekwidget.ui.model.BalanceVisualStateResolver
 import com.example.deepseekwidget.ui.render.BalanceTypographyRenderer
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -60,29 +64,40 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val hasKey = SecureKeyStore.isConfigured(context)
+        val localizedContext = LocaleHelper.localizedContext(context)
 
         provideContent {
             val prefs = currentState<Preferences>()
             val size = LocalSize.current
 
             if (!hasKey) {
-                UnconfiguredCard(size = size)
+                UnconfiguredCard(size = size, localizedContext = localizedContext)
             } else {
                 val cached = remember { BalanceCache.get(context) }
-                val balance = prefs[WidgetPrefsKeys.TOTAL_BALANCE] ?: cached.data?.totalBalance ?: "--.--"
+                val rawBalance = prefs[WidgetPrefsKeys.TOTAL_BALANCE] ?: cached.data?.totalBalance
+                val balance = rawBalance ?: "--.--"
+                val hasData = rawBalance != null
                 val symbol = prefs[WidgetPrefsKeys.CURRENCY_SYMBOL] ?: cached.data?.currencySymbol ?: "¥"
                 val granted = prefs[WidgetPrefsKeys.GRANTED_BALANCE] ?: cached.data?.grantedBalance
                 val toppedUp = prefs[WidgetPrefsKeys.TOPPED_UP_BALANCE] ?: cached.data?.toppedUpBalance
-                val updatedAt = prefs[WidgetPrefsKeys.UPDATED_AT] ?: cached.updatedAt ?: "Never"
+                val updatedAt = prefs[WidgetPrefsKeys.UPDATED_AT] ?: cached.updatedAt ?: "--:--"
                 val isLoading = prefs[WidgetPrefsKeys.IS_LOADING] ?: false
                 val hasError = prefs[WidgetPrefsKeys.HAS_ERROR] ?: cached.hasError
-                val threshold = SecureKeyStore.getLowBalanceThreshold(context).toDouble()
-                val isLow = prefs[WidgetPrefsKeys.IS_LOW_BALANCE]
-                    ?: (cached.data?.isLowBalance(threshold) ?: false)
+                val isAvailable = prefs[WidgetPrefsKeys.IS_AVAILABLE] ?: cached.data?.isAvailable ?: true
+                val threshold = SecureKeyStore.getLowBalanceThreshold(context)
+                val parsedBalance = rawBalance?.toDoubleOrNull() ?: cached.data?.totalBalanceNumber
                 val defaultPrivacy = SecureKeyStore.isPrivacyModeEnabled(context)
                 val isMasked = prefs[WidgetPrefsKeys.IS_MASKED] ?: defaultPrivacy
-                val useEnglishLabels = prefs[WidgetPrefsKeys.USE_ENGLISH_LABELS]
-                    ?: SecureKeyStore.isUseEnglishWidgetLabels(context)
+                val useEnglishLabels = SecureKeyStore.resolveWidgetUseEnglish(context)
+                val visualState = BalanceVisualStateResolver.resolve(
+                    isConfigured = true,
+                    hasData = hasData,
+                    totalBalance = parsedBalance,
+                    lowBalanceThreshold = threshold,
+                    isAvailable = isAvailable,
+                    hasError = hasError,
+                    isMasked = isMasked,
+                )
 
                 AdaptiveBalanceCard(
                     size = size,
@@ -92,8 +107,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                     toppedUp = toppedUp,
                     updatedAt = updatedAt,
                     isLoading = isLoading,
-                    hasError = hasError,
-                    isLowBalance = isLow,
+                    visualState = visualState,
                     isMasked = isMasked,
                     useEnglishLabels = useEnglishLabels,
                 )
@@ -102,7 +116,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun UnconfiguredCard(size: DpSize) {
+    private fun UnconfiguredCard(size: DpSize, localizedContext: Context) {
         val compactHeight = size.height < 100.dp
         val isVeryTall = size.height >= 200.dp
         val horizontalPadding = if (size.width < 180.dp) 12.dp else 16.dp
@@ -143,7 +157,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
             Spacer(modifier = GlanceModifier.defaultWeight())
 
             Text(
-                text = "未配置密钥",
+                text = localizedContext.getString(R.string.state_unconfigured),
                 style = TextStyle(
                     color = ColorProvider(R.color.primary_ink),
                     fontSize = if (compactHeight) 13.sp else if (isVeryTall) 18.sp else 15.sp,
@@ -153,7 +167,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
             if (!compactHeight) {
                 Spacer(modifier = GlanceModifier.height(4.dp))
                 Text(
-                    text = "点击配置",
+                    text = localizedContext.getString(R.string.widget_tap_to_configure),
                     style = TextStyle(
                         color = ColorProvider(R.color.accent_deepseek),
                         fontSize = 12.sp,
@@ -175,8 +189,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
         toppedUp: String?,
         updatedAt: String,
         isLoading: Boolean,
-        hasError: Boolean,
-        isLowBalance: Boolean,
+        visualState: BalanceVisualState,
         isMasked: Boolean,
         useEnglishLabels: Boolean,
     ) {
@@ -249,13 +262,17 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
         val heroWidthDp = max(1f, balanceBitmap.width / density).dp
         val heroHeightDp = max(1f, balanceBitmap.height / density).dp
 
-        val statusLabel = when {
-            hasError -> "ERR"
-            isLowBalance -> "LOW"
-            else -> null
+        val statusLabel = when (visualState.status) {
+            BalanceStatusKind.ERROR -> "ERR"
+            BalanceStatusKind.UNAVAILABLE -> if (useEnglishLabels) "OFF" else "停用"
+            BalanceStatusKind.LOW_BALANCE -> "LOW"
+            BalanceStatusKind.SAMPLE, BalanceStatusKind.NORMAL -> null
         }
         val statusColor = ColorProvider(
-            if (hasError || isLowBalance) R.color.status_warning else R.color.accent_deepseek
+            if (visualState.isStatusDanger) R.color.status_warning else R.color.accent_deepseek
+        )
+        val balanceInkColor = ColorProvider(
+            if (visualState.isHeroAmountDanger) R.color.status_warning else R.color.primary_ink
         )
 
         Column(
@@ -286,19 +303,30 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                         style = TextStyle(
                             color = ColorProvider(R.color.secondary_ink),
                             fontSize = if (compactHeight) 9.sp else 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Medium,
                         ),
                     )
                     if (statusLabel != null) {
                         Spacer(modifier = GlanceModifier.width(5.dp))
-                        Text(
-                            text = statusLabel,
-                            style = TextStyle(
-                                color = statusColor,
-                                fontSize = if (compactHeight) 8.sp else 9.sp,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                        )
+                        Box(
+                            modifier = GlanceModifier
+                                .background(ColorProvider(R.color.status_warning_soft))
+                                .cornerRadius(10.dp)
+                                .padding(
+                                    horizontal = if (isNarrow) 4.dp else 5.dp,
+                                    vertical = if (compactHeight) 1.dp else 1.5.dp,
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = statusLabel,
+                                style = TextStyle(
+                                    color = statusColor,
+                                    fontSize = if (compactHeight) 8.sp else 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                            )
+                        }
                     }
                     if (compactHeight) {
                         Spacer(modifier = GlanceModifier.width(6.dp))
@@ -354,7 +382,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                     Image(
                         provider = ImageProvider(balanceBitmap),
                         contentDescription = "Balance $symbol$balance",
-                        colorFilter = ColorFilter.tint(ColorProvider(R.color.primary_ink)),
+                        colorFilter = ColorFilter.tint(balanceInkColor),
                         modifier = GlanceModifier
                             .size(width = heroWidthDp, height = heroHeightDp)
                             .clickable(
@@ -389,7 +417,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                                 provider = ImageProvider(if (isMasked) R.drawable.ic_eye_closed else R.drawable.ic_eye_open),
                                 contentDescription = if (isMasked) "Reveal Balance" else "Mask Balance",
                                 colorFilter = ColorFilter.tint(ColorProvider(R.color.muted_ink)),
-                                modifier = GlanceModifier.size(11.5.dp),
+                                modifier = GlanceModifier.size(10.dp),
                             )
                         }
                         Spacer(modifier = GlanceModifier.height(if (isNarrow) 4.dp else 6.dp))
@@ -397,7 +425,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                         Image(
                             provider = ImageProvider(balanceBitmap),
                             contentDescription = "Balance $symbol$balance",
-                            colorFilter = ColorFilter.tint(ColorProvider(R.color.primary_ink)),
+                            colorFilter = ColorFilter.tint(balanceInkColor),
                             modifier = GlanceModifier.size(width = heroWidthDp, height = heroHeightDp),
                         )
                     }
@@ -452,48 +480,19 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                             )
                         }
                     } else {
-                        Row(
-                            modifier = GlanceModifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = GlanceModifier.defaultWeight()) {
-                                Text(
-                                    text = grantedLabel,
-                                    style = TextStyle(
-                                        color = ColorProvider(R.color.secondary_ink),
-                                        fontSize = 10.sp,
-                                    ),
-                                )
-                                Spacer(modifier = GlanceModifier.height(2.dp))
-                                BreakdownAmountImage(
-                                    symbol = symbol,
-                                    amount = displayGranted ?: "--",
-                                    label = grantedLabel,
-                                    sizeSp = 15f,
-                                    maxWidthPx = twoColumnMaxWidthPx,
-                                )
-                            }
-                            Column(
-                                modifier = GlanceModifier.defaultWeight(),
-                                horizontalAlignment = Alignment.End,
-                            ) {
-                                Text(
-                                    text = toppedUpLabel,
-                                    style = TextStyle(
-                                        color = ColorProvider(R.color.secondary_ink),
-                                        fontSize = 10.sp,
-                                    ),
-                                )
-                                Spacer(modifier = GlanceModifier.height(2.dp))
-                                BreakdownAmountImage(
-                                    symbol = symbol,
-                                    amount = displayToppedUp ?: "--",
-                                    label = toppedUpLabel,
-                                    sizeSp = 15f,
-                                    maxWidthPx = twoColumnMaxWidthPx,
-                                )
-                            }
-                        }
+                        val twoColumnTrayMaxWidthPx = (((widthBudgetDp.value - 39f).coerceAtLeast(60f) / 2f) * density).roundToInt()
+                        BreakdownTrayRow(
+                            symbol = symbol,
+                            grantedLabel = grantedLabel,
+                            displayGranted = displayGranted ?: "--",
+                            toppedUpLabel = toppedUpLabel,
+                            displayToppedUp = displayToppedUp ?: "--",
+                            labelSizeSp = 10f,
+                            amountSizeSp = 15f,
+                            maxColumnWidthPx = twoColumnTrayMaxWidthPx,
+                            horizontalPadding = 10.dp,
+                            verticalPadding = 8.dp,
+                        )
                     }
 
                     Spacer(modifier = GlanceModifier.defaultWeight())
@@ -526,7 +525,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                         Image(
                             provider = ImageProvider(balanceBitmap),
                             contentDescription = "Balance $symbol$balance",
-                            colorFilter = ColorFilter.tint(ColorProvider(R.color.primary_ink)),
+                            colorFilter = ColorFilter.tint(balanceInkColor),
                             modifier = GlanceModifier.size(width = heroWidthDp, height = heroHeightDp),
                         )
 
@@ -549,7 +548,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                                 provider = ImageProvider(if (isMasked) R.drawable.ic_eye_closed else R.drawable.ic_eye_open),
                                 contentDescription = if (isMasked) "Reveal Balance" else "Mask Balance",
                                 colorFilter = ColorFilter.tint(ColorProvider(R.color.muted_ink)),
-                                modifier = GlanceModifier.size(11.5.dp),
+                                modifier = GlanceModifier.size(10.dp),
                             )
                             Spacer(modifier = GlanceModifier.defaultWeight())
                             Text(
@@ -565,56 +564,97 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                     Spacer(modifier = GlanceModifier.defaultWeight())
 
                     if (!displayGranted.isNullOrBlank() || !displayToppedUp.isNullOrBlank()) {
-                        val twoColumnMaxWidthPx = (((widthBudgetDp.value - 8f) / 2f).coerceAtLeast(36f) * density).roundToInt()
-                        val smallSizeSp = if (isNarrow) 14f else 15.5f
-                        Row(
-                            modifier = GlanceModifier.fillMaxWidth().padding(bottom = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (!displayGranted.isNullOrBlank()) {
-                                Column(modifier = GlanceModifier.defaultWeight()) {
-                                    Text(
-                                        text = grantedLabel,
-                                        style = TextStyle(
-                                            color = ColorProvider(R.color.secondary_ink),
-                                            fontSize = 9.5.sp,
-                                        ),
-                                    )
-                                    Spacer(modifier = GlanceModifier.height(2.dp))
-                                    BreakdownAmountImage(
-                                        symbol = symbol,
-                                        amount = displayGranted,
-                                        label = grantedLabel,
-                                        sizeSp = smallSizeSp,
-                                        maxWidthPx = twoColumnMaxWidthPx,
-                                    )
-                                }
-                            }
-
-                            if (!displayToppedUp.isNullOrBlank()) {
-                                Column(
-                                    modifier = GlanceModifier.defaultWeight(),
-                                    horizontalAlignment = Alignment.End,
-                                ) {
-                                    Text(
-                                        text = toppedUpLabel,
-                                        style = TextStyle(
-                                            color = ColorProvider(R.color.secondary_ink),
-                                            fontSize = 9.5.sp,
-                                        ),
-                                    )
-                                    Spacer(modifier = GlanceModifier.height(2.dp))
-                                    BreakdownAmountImage(
-                                        symbol = symbol,
-                                        amount = displayToppedUp,
-                                        label = toppedUpLabel,
-                                        sizeSp = smallSizeSp,
-                                        maxWidthPx = twoColumnMaxWidthPx,
-                                    )
-                                }
-                            }
-                        }
+                        val twoColumnMaxWidthPx = (((widthBudgetDp.value - 39f).coerceAtLeast(60f) / 2f) * density).roundToInt()
+                        val smallSizeSp = if (isNarrow) 13.5f else 15f
+                        BreakdownTrayRow(
+                            symbol = symbol,
+                            grantedLabel = grantedLabel,
+                            displayGranted = displayGranted,
+                            toppedUpLabel = toppedUpLabel,
+                            displayToppedUp = displayToppedUp,
+                            labelSizeSp = 9.5f,
+                            amountSizeSp = smallSizeSp,
+                            maxColumnWidthPx = twoColumnMaxWidthPx,
+                            horizontalPadding = if (isNarrow) 8.dp else 10.dp,
+                            verticalPadding = 6.dp,
+                        )
                     }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun BreakdownTrayRow(
+        symbol: String,
+        grantedLabel: String,
+        displayGranted: String?,
+        toppedUpLabel: String,
+        displayToppedUp: String?,
+        labelSizeSp: Float,
+        amountSizeSp: Float,
+        maxColumnWidthPx: Int,
+        horizontalPadding: Dp = 10.dp,
+        verticalPadding: Dp = 7.dp,
+    ) {
+        val showGranted = !displayGranted.isNullOrBlank()
+        val showToppedUp = !displayToppedUp.isNullOrBlank()
+        if (!showGranted && !showToppedUp) return
+
+        Row(
+            modifier = GlanceModifier
+                .fillMaxWidth()
+                .background(ImageProvider(R.drawable.widget_tray_bg))
+                .cornerRadius(12.dp)
+                .padding(horizontal = horizontalPadding, vertical = verticalPadding),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (showGranted) {
+                Column(modifier = GlanceModifier.defaultWeight()) {
+                    Text(
+                        text = grantedLabel,
+                        style = TextStyle(
+                            color = ColorProvider(R.color.secondary_ink),
+                            fontSize = labelSizeSp.sp,
+                        ),
+                    )
+                    Spacer(modifier = GlanceModifier.height(2.dp))
+                    BreakdownAmountImage(
+                        symbol = symbol,
+                        amount = displayGranted,
+                        label = grantedLabel,
+                        sizeSp = amountSizeSp,
+                        maxWidthPx = maxColumnWidthPx,
+                    )
+                }
+            }
+            if (showGranted && showToppedUp) {
+                Spacer(modifier = GlanceModifier.width(8.dp))
+                Box(
+                    modifier = GlanceModifier
+                        .width(1.dp)
+                        .height(24.dp)
+                        .background(ColorProvider(R.color.widget_tray_divider)),
+                ) {}
+                Spacer(modifier = GlanceModifier.width(10.dp))
+            }
+            if (showToppedUp) {
+                Column(modifier = GlanceModifier.defaultWeight()) {
+                    Text(
+                        text = toppedUpLabel,
+                        style = TextStyle(
+                            color = ColorProvider(R.color.secondary_ink),
+                            fontSize = labelSizeSp.sp,
+                        ),
+                    )
+                    Spacer(modifier = GlanceModifier.height(2.dp))
+                    BreakdownAmountImage(
+                        symbol = symbol,
+                        amount = displayToppedUp,
+                        label = toppedUpLabel,
+                        sizeSp = amountSizeSp,
+                        maxWidthPx = maxColumnWidthPx,
+                    )
                 }
             }
         }

@@ -8,6 +8,7 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.example.deepseekwidget.R
 import com.example.deepseekwidget.data.BalanceCache
+import com.example.deepseekwidget.data.LocaleHelper
 import com.example.deepseekwidget.data.SecureKeyStore
 import com.example.deepseekwidget.data.WidgetSyncRepository
 import com.example.deepseekwidget.ui.MainActivity
@@ -49,8 +50,9 @@ class DeepSeekTileService : TileService() {
         }
 
         // 磁贴状态置为同步中
+        val lCtx = LocaleHelper.localizedContext(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            tile.subtitle = "同步中..."
+            tile.subtitle = lCtx.getString(R.string.tile_syncing)
         }
         tile.state = Tile.STATE_ACTIVE
         tile.updateTile()
@@ -58,6 +60,7 @@ class DeepSeekTileService : TileService() {
         serviceScope.launch {
             val syncRepository = WidgetSyncRepository(applicationContext)
             val result = syncRepository.syncAllWidgets()
+            val resultCtx = LocaleHelper.localizedContext(applicationContext)
             result.onSuccess { data ->
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     val isMasked = SecureKeyStore.isPrivacyModeEnabled(applicationContext)
@@ -67,7 +70,7 @@ class DeepSeekTileService : TileService() {
                 tile.updateTile()
             }.onFailure {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    tile.subtitle = "同步失败"
+                    tile.subtitle = resultCtx.getString(R.string.tile_sync_failed)
                 }
                 tile.state = Tile.STATE_INACTIVE
                 tile.updateTile()
@@ -77,13 +80,14 @@ class DeepSeekTileService : TileService() {
 
     private fun updateTileState() {
         val tile = qsTile ?: return
+        val lCtx = LocaleHelper.localizedContext(this)
         tile.label = "DeepSeek"
         tile.icon = Icon.createWithResource(this, R.drawable.ic_refresh_minimal)
 
         if (!SecureKeyStore.isConfigured(this)) {
             tile.state = Tile.STATE_INACTIVE
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                tile.subtitle = "未配置"
+                tile.subtitle = lCtx.getString(R.string.tile_unconfigured)
             }
         } else {
             tile.state = Tile.STATE_ACTIVE
@@ -94,7 +98,7 @@ class DeepSeekTileService : TileService() {
                 if (data != null) {
                     tile.subtitle = if (isMasked) "${data.currencySymbol}••••" else "${data.currencySymbol}${data.totalBalance}"
                 } else {
-                    tile.subtitle = "待同步"
+                    tile.subtitle = lCtx.getString(R.string.tile_pending_sync)
                 }
             }
         }

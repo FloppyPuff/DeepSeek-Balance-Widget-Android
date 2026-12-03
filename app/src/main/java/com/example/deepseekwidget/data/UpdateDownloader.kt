@@ -3,9 +3,9 @@ package com.example.deepseekwidget.data
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import com.example.deepseekwidget.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
@@ -21,12 +21,14 @@ sealed interface DownloadProgress {
 
 object UpdateDownloader {
 
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
-        .followRedirects(true)
-        .followSslRedirects(true)
-        .build()
+    private val client by lazy {
+        NetworkClientProvider.baseClient.newBuilder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .build()
+    }
 
     suspend fun downloadApk(
         context: Context,
@@ -86,7 +88,8 @@ object UpdateDownloader {
             onProgress(DownloadProgress.Completed(targetFile))
             targetFile
         }.onFailure { err ->
-            onProgress(DownloadProgress.Failed(err.localizedMessage ?: "下载失败"))
+            val fallbackMsg = LocaleHelper.localizedContext(context).getString(R.string.update_download_failed_short)
+            onProgress(DownloadProgress.Failed(err.localizedMessage ?: fallbackMsg))
         }
     }
 

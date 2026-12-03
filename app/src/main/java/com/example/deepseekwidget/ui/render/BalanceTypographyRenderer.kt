@@ -7,7 +7,9 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
+import com.example.deepseekwidget.R
 import kotlin.math.ceil
 import kotlin.math.max
 
@@ -30,15 +32,45 @@ object BalanceTypographyRenderer {
     private const val MAX_BITMAP_HEIGHT_PX = 320
 
     @Volatile
-    private var cachedTypeface: Typeface? = null
+    private var cachedMediumTypeface: Typeface? = null
 
-    private fun getArtisticTypeface(context: Context): Typeface {
-        return cachedTypeface ?: synchronized(this) {
-            cachedTypeface ?: runCatching {
-                Typeface.createFromAsset(context.assets, "fonts/SpaceGrotesk-Bold.ttf")
-            }.getOrElse {
-                Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            }.also { cachedTypeface = it }
+    @Volatile
+    private var cachedSemiBoldTypeface: Typeface? = null
+
+    private fun createVariableTypeface(
+        context: Context,
+        weight: Int,
+        fallbackResId: Int,
+        fallbackStyle: Int,
+    ): Typeface {
+        return runCatching {
+            Typeface.Builder(context.assets, "fonts/SpaceGrotesk-Bold.ttf")
+                .setFontVariationSettings("'wght' $weight")
+                .build()
+        }.getOrNull() ?: runCatching {
+            ResourcesCompat.getFont(context, fallbackResId)
+        }.getOrNull() ?: Typeface.create(Typeface.SANS_SERIF, fallbackStyle)
+    }
+
+    private fun getMediumTypeface(context: Context): Typeface {
+        return cachedMediumTypeface ?: synchronized(this) {
+            cachedMediumTypeface ?: createVariableTypeface(
+                context = context,
+                weight = 500,
+                fallbackResId = R.font.space_grotesk,
+                fallbackStyle = Typeface.NORMAL,
+            ).also { cachedMediumTypeface = it }
+        }
+    }
+
+    private fun getSemiBoldTypeface(context: Context): Typeface {
+        return cachedSemiBoldTypeface ?: synchronized(this) {
+            cachedSemiBoldTypeface ?: createVariableTypeface(
+                context = context,
+                weight = 600,
+                fallbackResId = R.font.space_grotesk_bold,
+                fallbackStyle = Typeface.BOLD,
+            ).also { cachedSemiBoldTypeface = it }
         }
     }
 
@@ -89,7 +121,8 @@ object BalanceTypographyRenderer {
             ".00"
         }
 
-        val artisticTypeface = getArtisticTypeface(context)
+        val mediumTypeface = getMediumTypeface(context)
+        val semiBoldTypeface = getSemiBoldTypeface(context)
         val density = context.resources.displayMetrics.density
         val scaledDensity = context.resources.displayMetrics.scaledDensity.coerceAtLeast(1.0f)
 
@@ -99,26 +132,26 @@ object BalanceTypographyRenderer {
         var currentSp = baseSizeSp.coerceAtLeast(11f)
 
         val symbolPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-            typeface = artisticTypeface
+            typeface = mediumTypeface
             color = secondaryColor
             isDither = true
         }
 
         val intPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-            typeface = artisticTypeface
+            typeface = semiBoldTypeface
             color = primaryColor
             letterSpacing = if (isMasked) 0.08f else -0.03f
             isDither = true
         }
 
         val decPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-            typeface = artisticTypeface
+            typeface = mediumTypeface
             color = secondaryColor
             isDither = true
         }
 
         val horizontalPaddingPx = max(2f, 2f * density)
-        val symbolGap = if (isMasked) max(3f, 5f * density) else max(2f, 3.5f * density)
+        val symbolGap = if (isMasked) max(3f, 5f * density) else max(2f, 2.0f * density)
 
         var totalWidth = 0
         var totalHeight = 0
@@ -150,8 +183,8 @@ object BalanceTypographyRenderer {
             decPaint.textSize = max(basePx * 0.50f, 11f * scaledDensity)
             if (isMaskedDotsMode) {
                 intPaint.textSize = max(basePx * 0.86f, 15f * scaledDensity)
-                maskedDotRadius = max(basePx * 0.115f, 3.2f * density)
-                maskedDotGap = maskedDotRadius * 1.45f
+                maskedDotRadius = max(basePx * 0.095f, 2.8f * density)
+                maskedDotGap = maskedDotRadius * 1.25f
             }
 
             symbolWidth = symbolPaint.measureText(currencySymbol)
@@ -254,7 +287,7 @@ object BalanceTypographyRenderer {
     ): Bitmap {
         val isMasked = amountStr.contains("•") || amountStr.contains("*")
         val isPlaceholder = amountStr == "--" || amountStr == "—"
-        val artisticTypeface = getArtisticTypeface(context)
+        val mediumTypeface = getMediumTypeface(context)
         val density = context.resources.displayMetrics.density
         val scaledDensity = context.resources.displayMetrics.scaledDensity.coerceAtLeast(1.0f)
 
@@ -262,13 +295,13 @@ object BalanceTypographyRenderer {
         var currentSp = sizeSp.coerceAtLeast(10f)
 
         val symbolPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-            typeface = artisticTypeface
+            typeface = mediumTypeface
             this.color = symbolColor
             isDither = true
         }
 
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-            typeface = artisticTypeface
+            typeface = mediumTypeface
             this.color = color
             fontFeatureSettings = "tnum"
             letterSpacing = if (isMasked) 0.06f else -0.02f
@@ -276,7 +309,7 @@ object BalanceTypographyRenderer {
         }
 
         val horizontalPaddingPx = max(1f, ceil(1f * density))
-        val symbolGap = if (isMasked) max(2f, 3f * density) else max(1.5f, 2f * density)
+        val symbolGap = if (isMasked) max(2f, 3f * density) else max(1f, 1.0f * density)
         val amountText = amountStr.trim()
 
         var totalWidth = 0
@@ -303,8 +336,8 @@ object BalanceTypographyRenderer {
                 symbolWidth = symbolPaint.measureText(currencySymbol)
                 symbolPaint.getTextBounds(currencySymbol, 0, currencySymbol.length, symbolBounds)
                 startX = 0.5f * density - symbolBounds.left.toFloat()
-                smallDotRadius = max(paint.textSize * 0.16f, 2.2f * density)
-                smallDotGap = smallDotRadius * 1.35f
+                smallDotRadius = max(paint.textSize * 0.145f, 2.0f * density)
+                smallDotGap = smallDotRadius * 1.25f
                 val dotsWidth = 4f * (smallDotRadius * 2f) + 3f * smallDotGap
                 totalWidth = ceil(startX + symbolWidth + symbolGap + dotsWidth + horizontalPaddingPx)
                     .toInt()

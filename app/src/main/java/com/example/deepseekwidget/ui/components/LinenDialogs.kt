@@ -22,13 +22,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,8 +52,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -65,6 +71,7 @@ import com.example.deepseekwidget.ui.theme.LinenCobaltRadius
 import com.example.deepseekwidget.ui.theme.LinenCobaltTypography
 import com.example.deepseekwidget.ui.theme.LinenMotion
 import com.example.deepseekwidget.ui.theme.LocalLinenColors
+import com.example.deepseekwidget.ui.theme.appStr
 import com.example.deepseekwidget.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -156,6 +163,9 @@ fun LinenModalDialog(
 
     val maxScrimOpacity = if (colors.isDark) 0.52f else 0.30f
 
+    val dialogContainerColor = if (colors.isDark) Color(0xFF1F232E) else colors.floatingBar
+    val dialogBorderColor = if (colors.isDark) Color(0x14FFFFFF) else colors.hairline
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -178,8 +188,8 @@ fun LinenModalDialog(
                     alpha = cardAlpha
                 }
                 .clip(LinenCobaltRadius.CardShape)
-                .background(colors.floatingBar)
-                .border(1.dp, colors.hairline, LinenCobaltRadius.CardShape)
+                .background(dialogContainerColor)
+                .border(1.dp, dialogBorderColor, LinenCobaltRadius.CardShape)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -232,11 +242,11 @@ fun RemoveKeyDialog(
     LinenModalDialog(
         visible = visible,
         onDismissRequest = onDismiss,
-        title = stringResource(R.string.remove_dialog_title),
+        title = appStr(R.string.remove_dialog_title),
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text(
-                    text = stringResource(R.string.remove_cancel),
+                    text = appStr(R.string.remove_cancel),
                     color = colors.secondary,
                     style = LinenCobaltTypography.action.copy(fontWeight = FontWeight.Medium),
                 )
@@ -254,14 +264,14 @@ fun RemoveKeyDialog(
                 modifier = Modifier.height(36.dp),
             ) {
                 Text(
-                    text = stringResource(R.string.remove_confirm),
+                    text = appStr(R.string.remove_confirm),
                     style = LinenCobaltTypography.action.copy(fontSize = 14.sp),
                 )
             }
         },
     ) {
         Text(
-            text = stringResource(R.string.remove_dialog_body),
+            text = appStr(R.string.remove_dialog_body),
             color = colors.secondary,
             style = LinenCobaltTypography.body.copy(fontSize = 14.5.sp, lineHeight = 21.sp),
         )
@@ -277,25 +287,27 @@ fun AboutDisclaimerDialog(
     LinenModalDialog(
         visible = visible,
         onDismissRequest = onDismiss,
-        title = "隐私与声明",
+        title = appStr(R.string.about_disclaimer_title),
         confirmButton = {
             Button(
                 onClick = onDismiss,
                 shape = CircleShape,
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 0.dp),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 0.dp),
                 elevation = ButtonDefaults.buttonElevation(
                     defaultElevation = 0.dp,
                     pressedElevation = 0.dp,
                 ),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.cobaltSoft,
-                    contentColor = colors.cobalt,
+                    containerColor = colors.cobaltFill,
+                    contentColor = colors.onCobalt,
                 ),
-                modifier = Modifier.height(36.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(42.dp),
             ) {
                 Text(
-                    text = "知道了",
-                    style = LinenCobaltTypography.action.copy(fontSize = 14.sp),
+                    text = appStr(R.string.action_got_it),
+                    style = LinenCobaltTypography.action.copy(fontSize = 14.5.sp),
                 )
             }
         },
@@ -305,40 +317,75 @@ fun AboutDisclaimerDialog(
                 .fillMaxWidth()
                 .heightIn(max = 360.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            DisclaimerSection(rawText = stringResource(R.string.privacy_note))
-            LinenFullDivider()
-            DisclaimerSection(rawText = stringResource(R.string.disclaimer_note))
+            DisclaimerSection(
+                rawText = appStr(R.string.privacy_note),
+                icon = Icons.Outlined.Shield,
+                iconTint = colors.secondary,
+            )
+            DisclaimerSection(
+                rawText = appStr(R.string.disclaimer_note),
+                icon = Icons.Outlined.Code,
+                iconTint = colors.secondary,
+            )
         }
     }
 }
 
 @Composable
-private fun DisclaimerSection(rawText: String) {
+private fun DisclaimerSection(
+    rawText: String,
+    icon: ImageVector,
+    iconTint: Color,
+) {
     val colors = LocalLinenColors.current
-    val parts = rawText.split("：", limit = 2)
-    Column(modifier = Modifier.fillMaxWidth()) {
-        if (parts.size == 2) {
-            Text(
-                text = parts[0],
-                color = colors.ink,
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.SemiBold,
+    val parts = rawText.split(Regex("：|:\\s+"), limit = 2)
+    val cardShape = RoundedCornerShape(14.dp)
+    val sectionContainerColor = if (colors.isDark) Color(0xFF151821) else colors.well
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .background(sectionContainerColor)
+            .then(
+                if (colors.isDark) {
+                    Modifier.border(1.dp, Color(0x0DFFFFFF), cardShape)
+                } else {
+                    Modifier
+                }
             )
-            Spacer(Modifier.height(4.dp))
+            .padding(14.dp),
+    ) {
+        if (parts.size == 2) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(17.dp),
+                )
+                Spacer(Modifier.width(7.dp))
+                Text(
+                    text = parts[0],
+                    color = colors.ink,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = parts[1],
                 color = colors.secondary,
-                fontSize = 13.5.sp,
-                lineHeight = 20.sp,
+                fontSize = 13.sp,
+                lineHeight = 19.5.sp,
             )
         } else {
             Text(
                 text = rawText,
                 color = colors.secondary,
-                fontSize = 13.5.sp,
-                lineHeight = 20.sp,
+                fontSize = 13.sp,
+                lineHeight = 19.5.sp,
             )
         }
     }
@@ -366,7 +413,7 @@ fun UpdateDialog(
         visible = visible,
         onDismissRequest = onDismiss,
         dismissOnBackAndOutside = !isDownloading,
-        title = "发现新版本 v${updateInfo.latestVersion}",
+        title = appStr(R.string.update_found_title, updateInfo.latestVersion),
         dismissButton = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(
@@ -378,7 +425,7 @@ fun UpdateDialog(
                     },
                 ) {
                     Text(
-                        text = "浏览器 ↗",
+                        text = appStr(R.string.update_open_browser),
                         color = colors.cobalt,
                         style = LinenCobaltTypography.action.copy(fontSize = 14.sp),
                     )
@@ -388,7 +435,7 @@ fun UpdateDialog(
                     enabled = !isDownloading,
                 ) {
                     Text(
-                        text = "稍后",
+                        text = appStr(R.string.update_later),
                         color = colors.secondary,
                         style = LinenCobaltTypography.action.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
                     )
@@ -418,7 +465,7 @@ fun UpdateDialog(
                 shape = CircleShape,
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 0.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.cobalt,
+                    containerColor = colors.cobaltFill,
                     contentColor = colors.onCobalt,
                     disabledContainerColor = colors.cobaltRest,
                 ),
@@ -426,10 +473,10 @@ fun UpdateDialog(
             ) {
                 Text(
                     text = when (downloadProgress) {
-                        is DownloadProgress.Completed -> "立即安装"
-                        is DownloadProgress.Downloading -> "下载中…"
-                        is DownloadProgress.Failed -> "重试下载"
-                        DownloadProgress.Idle -> "下载更新"
+                        is DownloadProgress.Completed -> appStr(R.string.update_install_now)
+                        is DownloadProgress.Downloading -> appStr(R.string.update_downloading)
+                        is DownloadProgress.Failed -> appStr(R.string.update_retry_download)
+                        DownloadProgress.Idle -> appStr(R.string.update_download_action)
                     },
                     style = LinenCobaltTypography.action.copy(fontSize = 14.sp),
                 )
@@ -438,12 +485,20 @@ fun UpdateDialog(
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             if (updateInfo.releaseNotes.isNotBlank()) {
+                val notesContainerColor = if (colors.isDark) Color(0xFF151821) else colors.well
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 240.dp)
                         .clip(LinenCobaltRadius.FieldShape)
-                        .background(colors.well)
+                        .background(notesContainerColor)
+                        .then(
+                            if (colors.isDark) {
+                                Modifier.border(1.dp, Color(0x0DFFFFFF), LinenCobaltRadius.FieldShape)
+                            } else {
+                                Modifier
+                            }
+                        )
                         .verticalScroll(rememberScrollState())
                         .padding(12.dp),
                 ) {
@@ -456,7 +511,7 @@ fun UpdateDialog(
                 }
             } else {
                 Text(
-                    text = "有新版本可用，可下载更新。",
+                    text = appStr(R.string.update_default_notes),
                     color = colors.text,
                     style = LinenCobaltTypography.optionDesc,
                 )
@@ -469,7 +524,7 @@ fun UpdateDialog(
                     val totalMb = if (progress.totalBytes > 0) {
                         String.format(Locale.getDefault(), "%.1f MB", progress.totalBytes / (1024f * 1024f))
                     } else {
-                        "计算中…"
+                        appStr(R.string.update_size_calculating)
                     }
                     Spacer(Modifier.height(12.dp))
                     LinearProgressIndicator(
@@ -487,7 +542,7 @@ fun UpdateDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = "正在下载 $percent%",
+                            text = appStr(R.string.update_downloading_percent, percent),
                             color = colors.cobalt,
                             style = LinenCobaltTypography.rowSub,
                         )
@@ -501,7 +556,7 @@ fun UpdateDialog(
                 is DownloadProgress.Completed -> {
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        text = "安装包已就绪，点击立即安装",
+                        text = appStr(R.string.update_ready_install),
                         color = colors.cobalt,
                         style = LinenCobaltTypography.rowSub,
                     )
@@ -509,7 +564,7 @@ fun UpdateDialog(
                 is DownloadProgress.Failed -> {
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        text = "下载失败：${progress.errorMessage}",
+                        text = appStr(R.string.update_failed_detail, progress.errorMessage),
                         color = colors.cobalt,
                         style = LinenCobaltTypography.rowSub,
                     )

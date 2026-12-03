@@ -6,6 +6,8 @@ import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.state.updateAppWidgetState
 import com.example.deepseekwidget.data.SecureKeyStore
+import com.example.deepseekwidget.ui.haptics.LinenHapticType
+import com.example.deepseekwidget.ui.haptics.LinenHaptics
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -70,6 +72,7 @@ class ToggleMaskAction : ActionCallback {
         parameters: ActionParameters
     ) {
         val appContext = context.applicationContext
+        LinenHaptics.perform(appContext, LinenHapticType.TICK)
         var willBeMasked = false
 
         // 单次原子更新状态，避免多次读取 DataStore

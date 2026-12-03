@@ -9,10 +9,15 @@ import android.content.Intent
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.deepseekwidget.R
+import com.example.deepseekwidget.data.AppLanguage
 import com.example.deepseekwidget.data.BalanceCache
 import com.example.deepseekwidget.data.BalanceData
 import com.example.deepseekwidget.data.DeepSeekApiClient
+import com.example.deepseekwidget.data.LocaleHelper
+import com.example.deepseekwidget.data.PowerPolicy
 import com.example.deepseekwidget.data.SecureKeyStore
+import com.example.deepseekwidget.data.WidgetLabelMode
 import com.example.deepseekwidget.data.WidgetSyncRepository
 import com.example.deepseekwidget.work.BalanceSyncWorker
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +26,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import com.example.deepseekwidget.data.ThemeMode
 import com.example.deepseekwidget.data.UpdateCheckState
 import com.example.deepseekwidget.data.UpdateChecker
+import com.example.deepseekwidget.ui.haptics.LinenHapticType
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -41,7 +49,10 @@ data class MainUiState(
     val autoCheckUpdateEnabled: Boolean = true,
     val isPrivacyModeEnabled: Boolean = false,
     val isLowBalanceNotificationEnabled: Boolean = true,
-    val useEnglishWidgetLabels: Boolean = false
+    val useEnglishWidgetLabels: Boolean = false,
+    val appLanguage: AppLanguage = AppLanguage.SYSTEM,
+    val widgetLabelMode: WidgetLabelMode = WidgetLabelMode.FOLLOW_APP,
+    val isHapticFeedbackEnabled: Boolean = true
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -52,7 +63,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _updateState = MutableStateFlow<UpdateCheckState>(UpdateCheckState.Idle)
     val updateState: StateFlow<UpdateCheckState> = _updateState.asStateFlow()
 
+    private val _hapticEvents = Channel<LinenHapticType>(Channel.BUFFERED)
+    val hapticEvents = _hapticEvents.receiveAsFlow()
+
     private val syncRepository = WidgetSyncRepository(application)
+
+    private fun lCtx(): Context = LocaleHelper.localizedContext(getApplication())
 
     init {
         loadSettings()
@@ -68,7 +84,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val autoCheckUpdate = SecureKeyStore.isAutoCheckUpdateEnabled(context)
         val privacyMode = SecureKeyStore.isPrivacyModeEnabled(context)
         val lowBalanceNotification = SecureKeyStore.isLowBalanceNotificationEnabled(context)
-        val useEnglishWidgetLabels = SecureKeyStore.isUseEnglishWidgetLabels(context)
+        val appLanguage = LocaleHelper.syncFromPlatformLocale(context)
+        val widgetLabelMode = SecureKeyStore.getWidgetLabelMode(context)
+        val useEnglishWidgetLabels = LocaleHelper.resolveWidgetUseEnglish(widgetLabelMode, appLanguage)
+        val hapticFeedbackEnabled = SecureKeyStore.isHapticFeedbackEnabled(context)
         val isConfigured = key.isNotBlank()
         val formattedThreshold = if (threshold % 1f == 0f) threshold.toInt().toString() else threshold.toString()
 
@@ -87,7 +106,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 autoCheckUpdateEnabled = autoCheckUpdate,
                 isPrivacyModeEnabled = privacyMode,
                 isLowBalanceNotificationEnabled = lowBalanceNotification,
-                useEnglishWidgetLabels = useEnglishWidgetLabels
+                useEnglishWidgetLabels = useEnglishWidgetLabels,
+                appLanguage = appLanguage,
+                widgetLabelMode = widgetLabelMode,
+                isHapticFeedbackEnabled = hapticFeedbackEnabled
             )
         }
     }
@@ -143,8 +165,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun syncAllWidgets() {
         val key = _uiState.value.apiKey.trim()
+        val ctx = lCtx()
         if (key.isBlank()) {
-            _uiState.update { it.copy(errorMessage = "请输入有效的 DeepSeek API Key") }
+            _uiState.update { it.copy(errorMessage = ctx.getString(R.string.error_key_invalid)) }
+            _hapticEvents.trySend(LinenHapticType.REJECT)
             return
         }
 
@@ -153,11 +177,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val syncResult = syncRepository.syncAllWidgets()
             val updatedAt = BalanceCache.get(getApplication()).updatedAt
+            val resultCtx = lCtx()
             syncResult.onSuccess { data ->
                 val msg = if (_uiState.value.isPrivacyModeEnabled) {
-                    "同步成功，小组件已更新"
+                    resultCtx.getString(R.string.msg_sync_success_masked)
                 } else {
-                    "同步成功：余额 ${data.currencySymbol}${data.totalBalance}，小组件已更新"
+                    resultCtx.getString(R.string.msg_sync_success_balance, data.currencySymbol, data.totalBalance)
                 }
                 _uiState.update {
                     it.copy(
@@ -168,56 +193,71 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         successMessage = msg
                     )
                 }
+                _hapticEvents.trySend(LinenHapticType.CONFIRM)
             }.onFailure { err ->
+                val reason = err.localizedMessage ?: resultCtx.getString(R.string.error_network)
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "同步失败: ${err.localizedMessage ?: "网络连接异常"}"
+                        errorMessage = resultCtx.getString(R.string.msg_sync_failed, reason)
                     )
                 }
+                _hapticEvents.trySend(LinenHapticType.REJECT)
             }
         }
     }
 
     fun saveKeyAndSyncWidgets() {
         val context = getApplication<Application>()
+        val ctx = lCtx()
         val key = _uiState.value.apiKey.trim()
         if (key.isBlank()) {
-            _uiState.update { it.copy(errorMessage = "API Key 不能为空") }
+            _uiState.update { it.copy(errorMessage = ctx.getString(R.string.error_key_empty)) }
+            _hapticEvents.trySend(LinenHapticType.REJECT)
             return
         }
 
         SecureKeyStore.saveApiKey(context, key)
+        BalanceSyncWorker.schedulePeriodicSync(
+            context = context,
+            intervalMinutes = SecureKeyStore.getSyncIntervalMinutes(context),
+        )
         val masked = SecureKeyStore.getMaskedApiKey(context)
         _uiState.update { it.copy(isLoading = true, isConfigured = true, maskedKey = masked, errorMessage = null) }
 
         viewModelScope.launch {
             val syncResult = syncRepository.syncAllWidgets()
             val updatedAt = BalanceCache.get(getApplication()).updatedAt
+            val resultCtx = lCtx()
             syncResult.onSuccess { data ->
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         balanceData = data,
                         lastUpdatedAt = updatedAt ?: it.lastUpdatedAt,
-                        successMessage = "凭证已加密保存 (AES256-GCM)，小组件已全量更新"
+                        successMessage = resultCtx.getString(R.string.msg_key_saved_synced)
                     )
                 }
+                _hapticEvents.trySend(LinenHapticType.CONFIRM)
             }.onFailure { err ->
+                val reason = err.localizedMessage ?: resultCtx.getString(R.string.error_network)
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "凭证已保存，但组件同步失败: ${err.localizedMessage}"
+                        errorMessage = resultCtx.getString(R.string.msg_key_saved_sync_failed, reason)
                     )
                 }
+                _hapticEvents.trySend(LinenHapticType.REJECT)
             }
         }
     }
 
     fun clearKey() {
         val context = getApplication<Application>()
+        val ctx = lCtx()
         SecureKeyStore.clearApiKey(context)
         BalanceCache.clear(context)
+        BalanceSyncWorker.cancelPeriodicSync(context)
         _uiState.update {
             it.copy(
                 apiKey = "",
@@ -225,9 +265,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 isConfigured = false,
                 balanceData = null,
                 lastUpdatedAt = null,
-                successMessage = "已彻底清空本地加密凭证"
+                successMessage = ctx.getString(R.string.msg_key_cleared)
             )
         }
+        _hapticEvents.trySend(LinenHapticType.REJECT)
         viewModelScope.launch {
             syncRepository.syncAllWidgets()
         }
@@ -254,17 +295,60 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(isLowBalanceNotificationEnabled = enabled) }
     }
 
-    fun setUseEnglishWidgetLabels(enabled: Boolean) {
+    fun setAppLanguage(language: AppLanguage) {
         val context = getApplication<Application>()
-        SecureKeyStore.setUseEnglishWidgetLabels(context, enabled)
-        _uiState.update { it.copy(useEnglishWidgetLabels = enabled) }
+        SecureKeyStore.setAppLanguage(context, language)
+        LocaleHelper.applyPlatformLocale(context, language)
+        val useEnglish = LocaleHelper.resolveWidgetUseEnglish(_uiState.value.widgetLabelMode, language)
+        _uiState.update {
+            it.copy(
+                appLanguage = language,
+                useEnglishWidgetLabels = useEnglish,
+                successMessage = null,
+            )
+        }
+        if (_uiState.value.widgetLabelMode == WidgetLabelMode.FOLLOW_APP) {
+            viewModelScope.launch {
+                syncRepository.refreshWidgetLabels()
+            }
+        }
+    }
+
+    fun setWidgetLabelMode(mode: WidgetLabelMode) {
+        val context = getApplication<Application>()
+        SecureKeyStore.setWidgetLabelMode(context, mode)
+        val useEnglish = LocaleHelper.resolveWidgetUseEnglish(mode, _uiState.value.appLanguage)
+        _uiState.update {
+            it.copy(
+                widgetLabelMode = mode,
+                useEnglishWidgetLabels = useEnglish,
+            )
+        }
         viewModelScope.launch {
-            syncRepository.updateUseEnglishLabels(enabled)
+            syncRepository.updateWidgetLabelMode(mode)
+        }
+    }
+
+    fun setHapticFeedbackEnabled(enabled: Boolean) {
+        val context = getApplication<Application>()
+        SecureKeyStore.setHapticFeedbackEnabled(context, enabled)
+        _uiState.update { it.copy(isHapticFeedbackEnabled = enabled) }
+        if (enabled) {
+            _hapticEvents.trySend(LinenHapticType.CLICK)
         }
     }
 
     fun checkForUpdates(currentVersion: String, isAuto: Boolean = false) {
         if (_updateState.value is UpdateCheckState.Checking) return
+        val context = getApplication<Application>()
+        val now = System.currentTimeMillis()
+        if (isAuto) {
+            val lastChecked = SecureKeyStore.getLastAutoUpdateCheckTime(context)
+            if (!PowerPolicy.shouldRunAutoUpdateCheck(true, now, lastChecked)) {
+                return
+            }
+            SecureKeyStore.recordAutoUpdateCheckTime(context, now)
+        }
         _updateState.value = UpdateCheckState.Checking
         viewModelScope.launch {
             UpdateChecker.checkLatestRelease(currentVersion)
@@ -274,7 +358,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     } else {
                         _updateState.value = UpdateCheckState.UpToDate
                         if (!isAuto) {
-                            _uiState.update { it.copy(successMessage = "当前已是最新版本 (v$currentVersion)") }
+                            _uiState.update {
+                                it.copy(successMessage = lCtx().getString(R.string.msg_already_latest, currentVersion))
+                            }
                         }
                     }
                 }
@@ -282,8 +368,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     if (isAuto) {
                         _updateState.value = UpdateCheckState.Idle
                     } else {
-                        _updateState.value = UpdateCheckState.Error(err.localizedMessage ?: "检查更新失败")
-                        _uiState.update { it.copy(errorMessage = "检查更新失败: ${err.localizedMessage ?: "网络异常"}") }
+                        val ctx = lCtx()
+                        val detail = err.localizedMessage ?: ctx.getString(R.string.error_network)
+                        _updateState.value = UpdateCheckState.Error(
+                            err.localizedMessage ?: ctx.getString(R.string.msg_update_check_failed),
+                        )
+                        _uiState.update {
+                            it.copy(errorMessage = ctx.getString(R.string.msg_update_check_failed_detail, detail))
+                        }
                     }
                 }
         }

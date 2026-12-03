@@ -7,7 +7,11 @@
     <color name="secondary_ink">#68707D</color>
     <color name="muted_ink">#9AA1AE</color>
     <color name="widget_button_bg">#F1F3F6</color>
+    <color name="widget_tray_bg">#F6F8FB</color>
+    <color name="widget_tray_border">#B8E2E6EF</color>
+    <color name="widget_tray_divider">#DCE2EC</color>
     <color name="hairline_border">#E6E8EC</color>
     <color name="accent_deepseek">#3B5BFD</color>
     <color name="status_warning">#DC2626</color>
+    <color name="status_warning_soft">#12DC2626</color>
 </resources>

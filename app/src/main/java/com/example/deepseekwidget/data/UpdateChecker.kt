@@ -2,7 +2,6 @@ package com.example.deepseekwidget.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
@@ -29,10 +28,12 @@ object UpdateChecker {
     private const val GITHUB_API_URL =
         "https://api.github.com/repos/FloppyPuff/DeepSeek-Balance-Widget-Android/releases/latest"
 
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(6, TimeUnit.SECONDS)
-        .readTimeout(6, TimeUnit.SECONDS)
-        .build()
+    private val client by lazy {
+        NetworkClientProvider.baseClient.newBuilder()
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(6, TimeUnit.SECONDS)
+            .build()
+    }
 
     suspend fun checkLatestRelease(currentVersion: String): Result<UpdateInfo> = withContext(Dispatchers.IO) {
         runCatching {

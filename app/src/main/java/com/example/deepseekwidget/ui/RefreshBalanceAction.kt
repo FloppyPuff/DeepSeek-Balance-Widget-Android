@@ -9,6 +9,8 @@ import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import com.example.deepseekwidget.data.WidgetSyncRepository
+import com.example.deepseekwidget.ui.haptics.LinenHapticType
+import com.example.deepseekwidget.ui.haptics.LinenHaptics
 
 /**
  * 响应桌面小组件刷新按钮点击的 ActionCallback
@@ -32,6 +34,9 @@ class RefreshBalanceAction : ActionCallback {
         if (isLoading || (now - lastTimestamp < WidgetSyncRepository.MIN_REFRESH_INTERVAL_MS)) {
             return
         }
+
+        // 防抖放行后再触发轻按触感，避免冷却期内误触震动
+        LinenHaptics.perform(context, LinenHapticType.CLICK)
 
         // 立即给予用户即时视觉反馈
         updateAppWidgetState(context, glanceId) { prefs ->

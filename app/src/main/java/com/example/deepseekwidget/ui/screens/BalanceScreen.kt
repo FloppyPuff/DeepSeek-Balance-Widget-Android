@@ -8,6 +8,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +42,7 @@ import androidx.compose.material.icons.outlined.InsertChartOutlined
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -53,8 +55,10 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,7 +68,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -82,6 +85,7 @@ import androidx.compose.ui.unit.sp
 import com.example.deepseekwidget.R
 import com.example.deepseekwidget.ui.MainUiState
 import com.example.deepseekwidget.ui.components.KeyOutlineGlyph
+import com.example.deepseekwidget.ui.components.LinenCollapsingTopBar
 import com.example.deepseekwidget.ui.components.LinenExpandableRow
 import com.example.deepseekwidget.ui.components.LinenFullDivider
 import com.example.deepseekwidget.ui.components.LinenGroupedCard
@@ -92,13 +96,17 @@ import com.example.deepseekwidget.ui.components.LinenRuledSectionHead
 import com.example.deepseekwidget.ui.components.LinenStaggeredItem
 import com.example.deepseekwidget.ui.components.LinenStatusBadge
 import com.example.deepseekwidget.ui.components.WidgetPreviewCard
+import com.example.deepseekwidget.ui.haptics.LocalLinenHaptics
 import com.example.deepseekwidget.ui.theme.LinenCobaltRadius
 import com.example.deepseekwidget.ui.theme.LinenCobaltSpacing
 import com.example.deepseekwidget.ui.theme.LinenCobaltTypography
 import com.example.deepseekwidget.ui.theme.LinenMonoFont
 import com.example.deepseekwidget.ui.theme.LinenMotion
 import com.example.deepseekwidget.ui.theme.LocalLinenColors
+import com.example.deepseekwidget.ui.theme.appStr
 import com.example.deepseekwidget.ui.theme.rememberReducedMotion
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -122,12 +130,25 @@ fun BalanceScreen(
     onOpenUsage: () -> Unit,
     onOpenApiKeys: () -> Unit,
     onOpenTopUp: () -> Unit,
+    scrollState: ScrollState = rememberScrollState(),
+    suppressTopTitle: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalLinenColors.current
+    val haptics = LocalLinenHaptics.current
     val reducedMotion = rememberReducedMotion()
+    val topHazeState = rememberHazeState()
     var platformExpanded by rememberSaveable { mutableStateOf(false) }
     val pullState = rememberPullToRefreshState()
+    var wasPullThresholdReached by remember { mutableStateOf(false) }
+    val pullThresholdReached = pullState.distanceFraction >= 1f
+
+    LaunchedEffect(pullThresholdReached, uiState.isLoading, uiState.isConfigured) {
+        if (uiState.isConfigured && !uiState.isLoading && pullThresholdReached && !wasPullThresholdReached) {
+            haptics.click()
+        }
+        wasPullThresholdReached = pullThresholdReached
+    }
 
     BackHandler(enabled = platformExpanded && !editingKey) {
         platformExpanded = false
@@ -136,71 +157,81 @@ fun BalanceScreen(
         onCancelEdit()
     }
 
-    PullToRefreshBox(
-        isRefreshing = uiState.isLoading && uiState.isConfigured,
-        onRefresh = { if (uiState.isConfigured) onSync() },
-        state = pullState,
-        indicator = {
-            PullToRefreshDefaults.Indicator(
-                state = pullState,
-                isRefreshing = uiState.isLoading && uiState.isConfigured,
-                containerColor = colors.card,
-                color = colors.cobalt,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding(),
-            )
-        },
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(colors.paper),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .imePadding()
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        PullToRefreshBox(
+            isRefreshing = uiState.isLoading && uiState.isConfigured,
+            onRefresh = { if (uiState.isConfigured) onSync() },
+            state = pullState,
+            indicator = {
+                PullToRefreshDefaults.Indicator(
+                    state = pullState,
+                    isRefreshing = uiState.isLoading && uiState.isConfigured,
+                    containerColor = colors.card,
+                    color = colors.cobalt,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding(),
+                )
+            },
+            modifier = Modifier.fillMaxSize(),
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = 560.dp)
-                    .fillMaxWidth()
-                    .padding(horizontal = LinenCobaltSpacing.margin)
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .padding(top = 16.dp, bottom = 120.dp),
+                    .fillMaxSize()
+                    .hazeSource(state = topHazeState)
+                    .imePadding()
+                    .verticalScroll(scrollState),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(
-                    text = "余额",
-                    color = colors.ink,
-                    style = LinenCobaltTypography.largeTitle,
-                )
-
-                Spacer(Modifier.height(18.dp))
-
-                // 1. 余额概览区
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 560.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = LinenCobaltSpacing.margin)
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                        .padding(top = 69.dp, bottom = 120.dp),
+                ) {
+                    // 1. 余额概览区
                 LinenRuledSectionHead(
-                    title = "余额概览",
+                    title = appStr(R.string.balance_overview_title),
                     leadingBadge = {
                         LinenPill(
                             text = if (uiState.previewIs2x2) "2 × 2" else "2 × 1",
-                            onClick = onTogglePreviewSize,
+                            onClick = {
+                                haptics.tick()
+                                onTogglePreviewSize()
+                            },
                         )
                     },
                     trailingContent = {
-                        Text(
-                            text = stringResource(R.string.action_add_widget),
-                            color = colors.cobalt,
-                            style = LinenCobaltTypography.action.copy(
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.Medium,
-                            ),
+                        Row(
                             modifier = Modifier
                                 .clip(LinenCobaltRadius.FieldShape)
                                 .clickable(role = Role.Button, onClick = onAddWidget)
-                                .padding(horizontal = 4.dp, vertical = 4.dp),
-                        )
+                                .padding(horizontal = 5.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = null,
+                                tint = colors.cobalt,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Spacer(Modifier.width(3.dp))
+                            Text(
+                                text = appStr(R.string.action_add_widget),
+                                color = colors.cobalt,
+                                style = LinenCobaltTypography.action.copy(
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                ),
+                            )
+                        }
                     },
                 )
 
@@ -224,13 +255,13 @@ fun BalanceScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(LinenCobaltRadius.FieldShape)
-                            .background(colors.cobaltSoft)
+                            .background(colors.dangerSoft)
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             text = uiState.errorMessage,
-                            color = colors.cobalt,
+                            color = colors.danger,
                             style = LinenCobaltTypography.rowSub,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -238,8 +269,8 @@ fun BalanceScreen(
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            text = stringResource(R.string.action_retry),
-                            color = colors.cobalt,
+                            text = appStr(R.string.action_retry),
+                            color = colors.danger,
                             style = LinenCobaltTypography.action,
                             modifier = Modifier
                                 .clip(LinenCobaltRadius.FieldShape)
@@ -253,10 +284,10 @@ fun BalanceScreen(
 
                 // 2. API 密钥区（渐进式披露：默认单行，点击展开输入）
                 LinenRuledSectionHead(
-                    title = stringResource(R.string.key_section_title),
+                    title = appStr(R.string.key_section_title),
                     trailingContent = {
                         LinenStatusBadge(
-                            text = stringResource(
+                            text = appStr(
                                 if (uiState.isConfigured) R.string.key_configured else R.string.key_not_configured,
                             ),
                             isSuccess = uiState.isConfigured,
@@ -278,7 +309,10 @@ fun BalanceScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 54.dp)
-                            .clickable(role = Role.Button, onClick = onToggleEditKey)
+                            .clickable(role = Role.Button) {
+                                haptics.tick()
+                                onToggleEditKey()
+                            }
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -333,7 +367,7 @@ fun BalanceScreen(
                             )
                         } else {
                             Text(
-                                text = "配置 API 密钥",
+                                text = appStr(R.string.key_configure_title),
                                 color = colors.ink,
                                 style = LinenCobaltTypography.rowLabel,
                                 maxLines = 1,
@@ -342,16 +376,28 @@ fun BalanceScreen(
                             )
                         }
                         Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = when {
-                                editingKey -> "收起"
-                                uiState.isConfigured -> stringResource(R.string.key_change)
-                                else -> "输入"
-                            },
-                            color = colors.cobalt,
-                            style = LinenCobaltTypography.action,
-                        )
-                        if (!uiState.isConfigured) {
+                        if (uiState.isConfigured || editingKey) {
+                            val pillBg = if (editingKey) colors.well else colors.cobaltSoft
+                            val pillFg = if (editingKey) colors.secondary else colors.cobalt
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(pillBg)
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = appStr(if (editingKey) R.string.key_collapse else R.string.key_change),
+                                    color = pillFg,
+                                    style = LinenCobaltTypography.action.copy(fontSize = 13.sp),
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = appStr(R.string.key_enter),
+                                color = colors.cobalt,
+                                style = LinenCobaltTypography.action,
+                            )
                             Spacer(Modifier.width(4.dp))
                             Icon(
                                 imageVector = Icons.Rounded.KeyboardArrowDown,
@@ -382,7 +428,7 @@ fun BalanceScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(colors.paper.copy(alpha = if (colors.isDark) 0.45f else 0.55f)),
+                                .background(colors.drawer),
                         ) {
                             LinenFullDivider()
                             Column(
@@ -407,7 +453,7 @@ fun BalanceScreen(
                                     Spacer(Modifier.height(8.dp))
                                     Text(
                                         text = localErrorText,
-                                        color = colors.cobalt,
+                                        color = colors.danger,
                                         style = LinenCobaltTypography.rowSub,
                                     )
                                 }
@@ -425,7 +471,7 @@ fun BalanceScreen(
                                             enabled = keyDraft.isNotBlank() && !uiState.isLoading,
                                             shape = CircleShape,
                                             colors = ButtonDefaults.buttonColors(
-                                                containerColor = colors.cobalt,
+                                                containerColor = colors.cobaltFill,
                                                 contentColor = colors.onCobalt,
                                                 disabledContainerColor = colors.cobaltRest,
                                                 disabledContentColor = colors.onCobalt.copy(alpha = 0.7f),
@@ -444,7 +490,7 @@ fun BalanceScreen(
                                                 Spacer(Modifier.width(8.dp))
                                             }
                                             Text(
-                                                text = stringResource(
+                                                text = appStr(
                                                     when {
                                                         uiState.isLoading -> R.string.key_saving
                                                         uiState.isConfigured -> R.string.key_save
@@ -461,7 +507,7 @@ fun BalanceScreen(
                                             enabled = !uiState.isLoading,
                                         ) {
                                             Text(
-                                                text = stringResource(R.string.key_cancel),
+                                                text = appStr(R.string.key_cancel),
                                                 color = colors.secondary,
                                                 style = LinenCobaltTypography.action.copy(fontWeight = FontWeight.Medium),
                                             )
@@ -475,7 +521,7 @@ fun BalanceScreen(
                             LinenStaggeredItem(visible = editingKey, index = 2) {
                                 LinenListRow(
                                     icon = Icons.AutoMirrored.Outlined.OpenInNew,
-                                    label = "获取专属 Key",
+                                    label = appStr(R.string.api_key_create_row),
                                     isExternalLink = true,
                                     onClick = onOpenApiKeys,
                                 )
@@ -490,15 +536,15 @@ fun BalanceScreen(
                 LinenGroupedCard {
                     LinenExpandableRow(
                         icon = Icons.Outlined.Explore,
-                        label = "DeepSeek 开放平台",
-                        trailingPillText = "3 项",
+                        label = appStr(R.string.action_open_deepseek_platform),
+                        trailingPillText = appStr(R.string.platform_links_count),
                         expanded = platformExpanded,
                         onToggle = { platformExpanded = !platformExpanded },
                     ) {
                         LinenStaggeredItem(visible = platformExpanded, index = 0) {
                             LinenListRow(
                                 icon = Icons.Outlined.InsertChartOutlined,
-                                label = "用量与账单",
+                                label = appStr(R.string.platform_usage_billing),
                                 isExternalLink = true,
                                 onClick = onOpenUsage,
                             )
@@ -518,7 +564,7 @@ fun BalanceScreen(
                         LinenStaggeredItem(visible = platformExpanded, index = 2) {
                             LinenListRow(
                                 icon = Icons.Outlined.CreditCard,
-                                label = "账户充值",
+                                label = appStr(R.string.platform_top_up),
                                 isExternalLink = true,
                                 onClick = onOpenTopUp,
                             )
@@ -527,6 +573,15 @@ fun BalanceScreen(
                 }
             }
         }
+        }
+
+        LinenCollapsingTopBar(
+            title = appStr(R.string.tab_balance),
+            scrollState = scrollState,
+            hazeState = topHazeState,
+            suppressTitle = suppressTopTitle,
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
     }
 }
 
@@ -542,8 +597,8 @@ private fun WellKeyField(
     focusRequester: FocusRequester,
 ) {
     val colors = LocalLinenColors.current
-    val keyFieldDescription = stringResource(R.string.key_section_title)
-    val eyeDescription = stringResource(
+    val keyFieldDescription = appStr(R.string.key_section_title)
+    val eyeDescription = appStr(
         if (visible) R.string.action_hide_key else R.string.action_show_key,
     )
 
@@ -569,7 +624,7 @@ private fun WellKeyField(
         ) {
             if (value.isEmpty()) {
                 Text(
-                    text = stringResource(R.string.key_placeholder),
+                    text = appStr(R.string.key_placeholder),
                     color = colors.tertiary,
                     fontFamily = LinenMonoFont,
                     fontSize = 14.sp,
@@ -600,7 +655,7 @@ private fun WellKeyField(
         }
         if (value.isEmpty()) {
             Text(
-                text = "粘贴",
+                text = appStr(R.string.action_paste),
                 color = colors.cobalt,
                 style = LinenCobaltTypography.action.copy(fontSize = 14.sp),
                 modifier = Modifier

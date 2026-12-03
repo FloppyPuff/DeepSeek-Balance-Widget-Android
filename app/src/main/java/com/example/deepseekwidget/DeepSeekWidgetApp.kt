@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
 import androidx.work.ExistingPeriodicWorkPolicy
+import com.example.deepseekwidget.data.LocaleHelper
 import com.example.deepseekwidget.data.SecureKeyStore
 import com.example.deepseekwidget.data.WidgetSyncRepository
 import com.example.deepseekwidget.work.BalanceSyncWorker
@@ -22,12 +23,13 @@ class DeepSeekWidgetApp : Application() {
 
     private fun createNotificationChannels() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val lCtx = LocaleHelper.localizedContext(this)
             val channel = NotificationChannel(
                 WidgetSyncRepository.LOW_BALANCE_CHANNEL_ID,
-                "DeepSeek 余额预警",
+                lCtx.getString(R.string.notification_channel_name),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "DeepSeek API 账户余额低于设定阈值时发出强提醒"
+                description = lCtx.getString(R.string.notification_channel_desc)
                 enableVibration(true)
             }
             val manager = getSystemService(NotificationManager::class.java)

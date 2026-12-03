@@ -9,11 +9,15 @@ import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+
+val LocalReducedMotion = staticCompositionLocalOf { false }
 
 /**
  * 连续性动画统一运动令牌
@@ -37,7 +41,11 @@ object LinenMotion {
 }
 
 @Composable
-fun rememberReducedMotion(): Boolean {
+@ReadOnlyComposable
+fun rememberReducedMotion(): Boolean = LocalReducedMotion.current
+
+@Composable
+internal fun observeReducedMotionState(): Boolean {
     val context = LocalContext.current
 
     fun readReduced(): Boolean = runCatching {

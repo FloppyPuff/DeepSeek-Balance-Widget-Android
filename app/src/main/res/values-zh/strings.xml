@@ -1,0 +1,162 @@
+<resources>
+    <string name="app_name">DeepSeek Balance</string>
+    <string name="widget_name">DeepSeek Balance</string>
+    <string name="widget_description">极简高对比度 DeepSeek API 余额监控小组件</string>
+    <string name="deepseek_brand">DEEPSEEK</string>
+    <string name="syncing">同步中…</string>
+    <string name="refresh">刷新</string>
+
+    <string name="tab_balance">余额</string>
+    <string name="tab_settings">设置</string>
+    <string name="balance_overview_title">余额概览</string>
+
+    <string name="header_subtitle">余额监控</string>
+    <string name="preview_label">小组件预览</string>
+    <string name="preview_size">3 × 1</string>
+    <string name="sample_tag">PREVIEW</string>
+
+    <string name="key_section_title">API 密钥</string>
+    <string name="key_configure_title">配置 API 密钥</string>
+    <string name="key_placeholder">sk-••••••••••••••••</string>
+    <string name="key_hint">仅保存在本机的 Android Keystore (AES256-GCM) 中</string>
+    <string name="key_configured">已配置</string>
+    <string name="key_not_configured">未配置</string>
+    <string name="key_change">更换</string>
+    <string name="key_collapse">收起</string>
+    <string name="key_enter">输入</string>
+    <string name="key_cancel">取消</string>
+    <string name="key_save">保存新密钥</string>
+    <string name="key_save_sync">保存并同步</string>
+    <string name="key_saving">保存中…</string>
+    <string name="key_remove">移除 API 密钥</string>
+    <string name="api_key_security_title">专属 Key 安全建议</string>
+    <string name="api_key_security_tip">建议在 DeepSeek 控制台为本组件创建一把独立专属 Key（如命名为 Widget），切勿使用生产环境通用主 Key。独立 Key 可随时单独吊销，降低资产泄露风险。</string>
+    <string name="api_key_create_action">前往创建专属 Key ↗</string>
+    <string name="api_key_create_row">获取专属 Key</string>
+
+    <string name="action_sync">立即同步</string>
+    <string name="action_add_widget">添加到桌面</string>
+    <string name="action_open_deepseek_platform">DeepSeek 开放平台</string>
+    <string name="platform_links_count">3 项</string>
+    <string name="platform_usage_billing">用量与账单</string>
+    <string name="platform_top_up">账户充值</string>
+    <string name="action_settings">设置</string>
+    <string name="action_refresh">刷新余额</string>
+    <string name="action_show_key">显示密钥</string>
+    <string name="action_hide_key">隐藏密钥</string>
+    <string name="action_paste">粘贴</string>
+
+    <string name="state_unconfigured">未配置密钥</string>
+    <string name="widget_tap_to_configure">点击配置</string>
+    <string name="state_syncing">正在同步</string>
+
+    <string name="last_sync_never">尚未同步</string>
+    <string name="last_sync">上次同步 %1$s</string>
+    <string name="auto_sync_note">后台自动同步已启用</string>
+    <string name="configure_to_start">配置密钥后开始同步</string>
+    <string name="action_retry">重试</string>
+
+    <string name="settings_title">设置</string>
+    <string name="settings_section_display">显示</string>
+    <string name="settings_section_monitoring">监控</string>
+    <string name="settings_section_credentials">凭据</string>
+    <string name="settings_section_about">关于</string>
+
+    <string name="theme_title">外观</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_light">日间</string>
+    <string name="theme_dark">暗夜</string>
+
+    <string name="language_title">应用语言</string>
+    <string name="language_system">跟随系统</string>
+    <string name="widget_labels_title">小组件标签</string>
+    <string name="widget_labels_follow">跟随应用</string>
+
+    <string name="haptic_feedback_title">触感反馈</string>
+    <string name="strategy_title">监控与策略</string>
+    <string name="threshold_title">低余额警戒线</string>
+    <string name="threshold_input_hint">输入阈值</string>
+    <string name="threshold_custom_tag">自定义</string>
+    <string name="threshold_desc">低于设定金额时，指示灯及余额高亮变红并推送提醒</string>
+    <string name="interval_title">后台同步周期</string>
+    <string name="interval_manual">手动</string>
+    <string name="interval_auto_desc">约每 %1$s 在系统联网空闲时静默同步</string>
+    <string name="interval_manual_desc">仅手动点击刷新，不消耗后台唤醒</string>
+    <string name="low_balance_notify_title">低余额系统通知</string>
+    <string name="privacy_mode_title">隐藏小组件金额</string>
+
+    <string name="about_title">关于与安全</string>
+    <string name="privacy_note">本地加密存储 (Zero-Plaintext)：密钥经 KeyStore 硬件根 AES-256-GCM 加密，仅存本机；本地直连 DeepSeek 官方 API，不设中间服务器。</string>
+    <string name="disclaimer_note">非官方开源工具声明：本项目为第三方独立开源工具，仅供个人监控自持 API 额度使用，与 DeepSeek（杭州深度求索人工智能基础技术研究有限公司）无官方关联或背书。</string>
+    <string name="version_label">版本 %1$s</string>
+    <string name="version_row_title">版本</string>
+    <string name="version_up_to_date">v%1$s · 已是最新</string>
+    <string name="version_check_failed">v%1$s · 检查失败</string>
+    <string name="version_checking">检查中…</string>
+    <string name="version_new_badge">新版 v%1$s</string>
+    <string name="action_check_update">检查更新</string>
+    <string name="auto_check_update_title">自动检查更新</string>
+    <string name="github_repo_title">GitHub 仓库</string>
+    <string name="about_disclaimer_title">隐私与声明</string>
+    <string name="action_got_it">知道了</string>
+
+    <string name="remove_dialog_title">移除 API 密钥？</string>
+    <string name="remove_dialog_body">密钥将从本机安全擦除，桌面小组件会回到未配置状态，余额缓存也将被彻底清除。</string>
+    <string name="remove_confirm">确认移除</string>
+    <string name="remove_cancel">取消</string>
+
+    <string name="update_found_title">发现新版本 v%1$s</string>
+    <string name="update_open_browser">浏览器 ↗</string>
+    <string name="update_later">稍后</string>
+    <string name="update_install_now">立即安装</string>
+    <string name="update_downloading">下载中…</string>
+    <string name="update_retry_download">重试下载</string>
+    <string name="update_download_action">下载更新</string>
+    <string name="update_default_notes">有新版本可用，可下载更新。</string>
+    <string name="update_size_calculating">计算中…</string>
+    <string name="update_downloading_percent">正在下载 %1$d%%</string>
+    <string name="update_ready_install">安装包已就绪，点击立即安装</string>
+    <string name="update_failed_detail">下载失败：%1$s</string>
+    <string name="update_download_failed_short">下载失败</string>
+
+    <string name="widget_status_err">异常</string>
+    <string name="widget_status_off">不可用</string>
+    <string name="widget_status_low">低余额</string>
+    <string name="widget_status_sample">示例</string>
+    <string name="hero_balance_cd">余额 %1$s%2$s</string>
+    <string name="hero_balance_sample_cd">余额 %1$s%2$s，示例</string>
+    <string name="hero_balance_unsynced_cd">余额尚未同步</string>
+
+    <string name="toast_widget_pin_unavailable">当前桌面不支持一键添加，请长按桌面手动添加</string>
+    <string name="toast_widget_pin_prompt">已请求将小组件添加至桌面</string>
+    <string name="toast_key_saved">密钥已加密保存并同步</string>
+    <string name="toast_key_removed">密钥与余额缓存已安全移除</string>
+    <string name="toast_browser_unavailable">无法启动浏览器打开链接</string>
+    <string name="error_key_save_failed">保存密钥失败，请重试</string>
+    <string name="error_key_empty">请输入有效的 API 密钥</string>
+    <string name="error_key_invalid">请输入有效的 DeepSeek API Key</string>
+    <string name="error_key_short">密钥长度过短 (少于 12 位)</string>
+    <string name="error_key_remove_failed">移除密钥失败，请重试</string>
+    <string name="error_network">网络连接异常</string>
+    <string name="loading_secure_storage">正在读取安全存储…</string>
+
+    <string name="msg_sync_success_masked">同步成功，小组件已更新</string>
+    <string name="msg_sync_success_balance">同步成功：余额 %1$s%2$s，小组件已更新</string>
+    <string name="msg_sync_failed">同步失败: %1$s</string>
+    <string name="msg_key_saved_synced">凭证已加密保存 (AES256-GCM)，小组件已全量更新</string>
+    <string name="msg_key_saved_sync_failed">凭证已保存，但组件同步失败: %1$s</string>
+    <string name="msg_key_cleared">已彻底清空本地加密凭证</string>
+    <string name="msg_already_latest">当前已是最新版本 (v%1$s)</string>
+    <string name="msg_update_check_failed">检查更新失败</string>
+    <string name="msg_update_check_failed_detail">检查更新失败: %1$s</string>
+
+    <string name="notification_channel_name">DeepSeek 余额告警</string>
+    <string name="notification_channel_desc">当 DeepSeek API 余额低于设定阈值时发送通知</string>
+    <string name="notification_low_balance_title">DeepSeek 余额过低提醒</string>
+    <string name="notification_low_balance_body">当前可用余额仅为 %1$s%2$s，请及时充值以防 API 服务中断。</string>
+
+    <string name="tile_syncing">同步中...</string>
+    <string name="tile_sync_failed">同步失败</string>
+    <string name="tile_unconfigured">未配置</string>
+    <string name="tile_pending_sync">待同步</string>
+</resources>

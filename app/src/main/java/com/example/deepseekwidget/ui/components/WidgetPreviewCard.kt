@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,7 +43,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -50,7 +55,6 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -63,6 +67,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.deepseekwidget.R
 import com.example.deepseekwidget.data.BalanceData
+import com.example.deepseekwidget.ui.haptics.LocalLinenHaptics
+import com.example.deepseekwidget.ui.model.BalanceStatusKind
+import com.example.deepseekwidget.ui.model.BalanceVisualStateResolver
 import com.example.deepseekwidget.ui.render.BalanceTypographyRenderer
 import com.example.deepseekwidget.ui.theme.DisplayFontFamily
 import com.example.deepseekwidget.ui.theme.LinenCobaltRadius
@@ -70,6 +77,7 @@ import com.example.deepseekwidget.ui.theme.LinenCobaltTypography
 import com.example.deepseekwidget.ui.theme.LinenMotion
 import com.example.deepseekwidget.ui.theme.LinenUiFont
 import com.example.deepseekwidget.ui.theme.LocalLinenColors
+import com.example.deepseekwidget.ui.theme.appStr
 import com.example.deepseekwidget.ui.theme.rememberReducedMotion
 
 private const val SAMPLE_TOTAL = "128.45"
@@ -92,9 +100,10 @@ fun WidgetPreviewCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalLinenColors.current
+    val haptics = LocalLinenHaptics.current
     val context = LocalContext.current
     val density = LocalDensity.current
-    val refreshDescription = stringResource(R.string.action_refresh)
+    val refreshDescription = appStr(R.string.action_refresh)
 
     val isSample = !isConfigured
     val hasData = isConfigured && balanceData != null
@@ -120,16 +129,22 @@ fun WidgetPreviewCard(
     val displayGranted = if (isMasked) (if (granted != null) "••••" else null) else granted
     val displayToppedUp = if (isMasked) (if (toppedUp != null) "••••" else null) else toppedUp
 
-    val totalNum = balanceData?.totalBalanceNumber ?: 0.0
-    val isLowBalance = hasData && (totalNum < lowBalanceThreshold.toDouble())
-    val isAvailable = balanceData?.isAvailable ?: true
+    val visualState = BalanceVisualStateResolver.resolve(
+        isConfigured = isConfigured,
+        hasData = hasData,
+        totalBalance = balanceData?.totalBalanceNumber,
+        lowBalanceThreshold = lowBalanceThreshold,
+        isAvailable = balanceData?.isAvailable ?: true,
+        hasError = errorMessage != null && isConfigured,
+        isMasked = isMasked,
+    )
 
-    val statusLabel = when {
-        errorMessage != null && isConfigured -> "异常"
-        hasData && !isAvailable -> "不可用"
-        isLowBalance -> "低余额"
-        isSample -> "示例"
-        else -> null
+    val statusLabel = when (visualState.status) {
+        BalanceStatusKind.ERROR -> appStr(R.string.widget_status_err)
+        BalanceStatusKind.UNAVAILABLE -> appStr(R.string.widget_status_off)
+        BalanceStatusKind.LOW_BALANCE -> appStr(R.string.widget_status_low)
+        BalanceStatusKind.SAMPLE -> appStr(R.string.widget_status_sample)
+        BalanceStatusKind.NORMAL -> null
     }
 
     val reducedMotion = rememberReducedMotion()
@@ -140,19 +155,19 @@ fun WidgetPreviewCard(
         transitionSpec = { tween(durationMillis = morphDuration, easing = LinenMotion.EmphasizedEasing) },
         label = "cardHeight",
     ) { expanded ->
-        if (expanded) 176.dp else 118.dp
+        if (expanded) 188.dp else 118.dp
     }
     val verticalPadding by transition.animateDp(
         transitionSpec = { tween(durationMillis = morphDuration, easing = LinenMotion.EmphasizedEasing) },
         label = "verticalPadding",
     ) { expanded ->
-        if (expanded) 15.dp else 12.dp
+        if (expanded) 14.dp else 12.dp
     }
     val heroTopGap by transition.animateDp(
         transitionSpec = { tween(durationMillis = morphDuration, easing = LinenMotion.EmphasizedEasing) },
         label = "heroTopGap",
     ) { expanded ->
-        if (expanded) 8.dp else 6.dp
+        if (expanded) 6.dp else 6.dp
     }
     val heroScale by transition.animateFloat(
         transitionSpec = { tween(durationMillis = morphDuration, easing = LinenMotion.EmphasizedEasing) },
@@ -208,16 +223,16 @@ fun WidgetPreviewCard(
     val previewCardShadowModifier = if (!colors.isDark) {
         listOf(
             Shadow(
-                radius = 16.dp,
+                radius = 12.dp,
                 color = colors.ink,
-                offset = DpOffset(0.dp, 6.dp),
-                alpha = 0.055f,
+                offset = DpOffset(0.dp, 4.dp),
+                alpha = 0.045f,
             ),
             Shadow(
-                radius = 3.dp,
+                radius = 2.5.dp,
                 color = colors.ink,
                 offset = DpOffset(0.dp, 1.dp),
-                alpha = 0.03f,
+                alpha = 0.025f,
             ),
         ).fold<Shadow, Modifier>(Modifier) { acc, shadowSpec ->
             acc.dropShadow(
@@ -237,21 +252,34 @@ fun WidgetPreviewCard(
             .clip(LinenCobaltRadius.CardShape)
             .background(colors.card)
             .border(
-                width = if (colors.isDark) 1.dp else 0.6.dp,
-                color = colors.hairline.copy(alpha = if (colors.isDark) 0.65f else 0.45f),
+                width = if (colors.isDark) 1.dp else 0.75.dp,
+                brush = if (colors.isDark) {
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0x1AFFFFFF),
+                            Color(0x0AFFFFFF),
+                        ),
+                    )
+                } else {
+                    SolidColor(colors.hairline)
+                },
                 shape = LinenCobaltRadius.CardShape,
             )
             .padding(horizontal = 16.dp, vertical = verticalPadding),
     ) {
-        val primaryColorInt = if (hasData || isSample) {
-            colors.ink.toArgb()
-        } else {
-            colors.secondary.copy(alpha = 0.55f).toArgb()
+        val maskedDotsColor = if (colors.isDark) Color(0xFFCBD5E1) else Color(0xFF334155)
+        val primaryColorInt = when {
+            visualState.isHeroAmountDanger -> colors.danger.toArgb()
+            isMasked && (hasData || isSample) -> maskedDotsColor.toArgb()
+            hasData || isSample -> colors.ink.toArgb()
+            else -> colors.secondary.copy(alpha = 0.55f).toArgb()
         }
-        val secondaryColorInt = if (hasData || isSample) {
-            if (isMasked) colors.secondary.copy(alpha = 0.72f).toArgb() else colors.secondary.toArgb()
-        } else {
-            colors.tertiary.toArgb()
+        val secondaryColorInt = when {
+            visualState.isHeroAmountDanger -> colors.danger.copy(alpha = 0.67f).toArgb()
+            hasData || isSample -> {
+                if (isMasked) colors.secondary.copy(alpha = 0.72f).toArgb() else colors.secondary.toArgb()
+            }
+            else -> colors.tertiary.toArgb()
         }
 
         // 始终以 2×2 高清尺寸渲染同一份主余额位图，切换 2×1 时仅通过 graphicsLayer 缩放定位
@@ -281,10 +309,22 @@ fun WidgetPreviewCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val dangerSoftHalo = colors.dangerSoft
                 Box(
                     modifier = Modifier
                         .size(6.dp)
-                        .background(colors.cobalt, CircleShape),
+                        .drawBehind {
+                            if (visualState.isStatusDanger) {
+                                drawCircle(
+                                    color = dangerSoftHalo,
+                                    radius = 6.dp.toPx(),
+                                )
+                            }
+                        }
+                        .background(
+                            if (visualState.isStatusDanger) colors.danger else colors.cobalt,
+                            CircleShape,
+                        ),
                 )
                 Spacer(Modifier.width(7.dp))
                 Text(
@@ -314,7 +354,12 @@ fun WidgetPreviewCard(
                                 enabled = !is2x2,
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
-                                onClick = { onToggleMask?.invoke() },
+                                onClick = {
+                                    onToggleMask?.let { toggle ->
+                                        haptics.tick()
+                                        toggle()
+                                    }
+                                },
                             ),
                         ) {
                             EyeGlyph(
@@ -329,7 +374,7 @@ fun WidgetPreviewCard(
                     Spacer(Modifier.width(8.dp))
                     LinenPill(
                         text = statusLabel,
-                        urgent = !isSample,
+                        tone = if (visualState.isStatusDanger) LinenPillTone.DANGER else LinenPillTone.NEUTRAL,
                     )
                 }
                 Spacer(Modifier.weight(1f))
@@ -365,7 +410,10 @@ fun WidgetPreviewCard(
                         enabled = !isLoading,
                         isLoading = isLoading,
                         reducedMotion = reducedMotion,
-                        onClick = onRefresh,
+                        onClick = {
+                            haptics.click()
+                            onRefresh()
+                        },
                         refreshDescription = refreshDescription,
                     )
                 }
@@ -387,7 +435,10 @@ fun WidgetPreviewCard(
                             Modifier.clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
-                                onClick = onToggleMask,
+                                onClick = {
+                                    haptics.tick()
+                                    onToggleMask()
+                                },
                             )
                         } else {
                             Modifier
@@ -416,13 +467,18 @@ fun WidgetPreviewCard(
                     },
                     label = "heroMaskTransition",
                 ) { _ ->
+                    val cdText = if (displayTotal != null) {
+                        if (isSample) {
+                            appStr(R.string.hero_balance_sample_cd, symbol, displayTotal)
+                        } else {
+                            appStr(R.string.hero_balance_cd, symbol, displayTotal)
+                        }
+                    } else {
+                        appStr(R.string.hero_balance_unsynced_cd)
+                    }
                     Image(
                         bitmap = bitmap.asImageBitmap(),
-                        contentDescription = if (displayTotal != null) {
-                            "余额 ${symbol}${displayTotal}${if (isSample) "，示例" else ""}"
-                        } else {
-                            "余额尚未同步"
-                        },
+                        contentDescription = cdText,
                         modifier = Modifier.size(width = heroWidth, height = heroHeight),
                     )
                 }
@@ -450,7 +506,10 @@ fun WidgetPreviewCard(
                                         enabled = is2x2,
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null,
-                                        onClick = onToggleMask,
+                                        onClick = {
+                                            haptics.tick()
+                                            onToggleMask()
+                                        },
                                     )
                                 } else {
                                     Modifier
@@ -471,10 +530,15 @@ fun WidgetPreviewCard(
                         )
                         Spacer(Modifier.weight(1f))
                         if (!isSample && !isLoading) {
+                            val updatedText = if (lastUpdatedAt != null) {
+                                if (useEnglishLabels) "Updated $lastUpdatedAt" else "更新于 $lastUpdatedAt"
+                            } else {
+                                "—:—"
+                            }
                             Text(
-                                text = lastUpdatedAt ?: "—:—",
+                                text = updatedText,
                                 color = colors.tertiary,
-                                style = LinenCobaltTypography.monoSmall,
+                                style = LinenCobaltTypography.monoSmall.copy(fontFamily = LinenUiFont),
                             )
                         }
                     }
@@ -483,29 +547,50 @@ fun WidgetPreviewCard(
 
                     val grantedLabel = if (useEnglishLabels) "Granted" else "赠送"
                     val toppedUpLabel = if (useEnglishLabels) "Top-up" else "充值"
+                    val trayShape = RoundedCornerShape(12.dp)
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Bottom,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(trayShape)
+                            .background(colors.drawer)
+                            .border(
+                                width = if (colors.isDark) 1.dp else 0.6.dp,
+                                color = if (colors.isDark) Color(0x0CFFFFFF) else colors.hairline.copy(alpha = 0.72f),
+                                shape = trayShape,
+                            )
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        DetailLabel(
-                            label = grantedLabel,
-                            value = if (displayGranted != null) "$symbol$displayGranted" else "—",
-                            muted = displayGranted == null,
-                            isMasked = isMasked,
-                            reducedMotion = reducedMotion,
-                            currencySymbol = symbol,
+                        Box(modifier = Modifier.weight(1f)) {
+                            DetailLabel(
+                                label = grantedLabel,
+                                value = if (displayGranted != null) "$symbol$displayGranted" else "—",
+                                muted = displayGranted == null,
+                                isMasked = isMasked,
+                                reducedMotion = reducedMotion,
+                                currencySymbol = symbol,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 10.dp)
+                                .width(0.8.dp)
+                                .height(28.dp)
+                                .background(
+                                    if (colors.isDark) Color(0x14FFFFFF) else Color(0xFFDCE2EC),
+                                ),
                         )
-                        DetailLabel(
-                            label = toppedUpLabel,
-                            value = if (displayToppedUp != null) "$symbol$displayToppedUp" else "—",
-                            muted = displayToppedUp == null,
-                            isMasked = isMasked,
-                            reducedMotion = reducedMotion,
-                            currencySymbol = symbol,
-                            alignEnd = true,
-                        )
+                        Box(modifier = Modifier.weight(1f)) {
+                            DetailLabel(
+                                label = toppedUpLabel,
+                                value = if (displayToppedUp != null) "$symbol$displayToppedUp" else "—",
+                                muted = displayToppedUp == null,
+                                isMasked = isMasked,
+                                reducedMotion = reducedMotion,
+                                currencySymbol = symbol,
+                            )
+                        }
                     }
                 }
             }
@@ -570,15 +655,16 @@ private fun DetailLabel(
                             maxLines = 1,
                         )
                         Spacer(Modifier.width(4.dp))
+                        val smallDotTint = if (colors.isDark) Color(0xFFCBD5E1) else Color(0xFF334155)
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(3.5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             repeat(4) {
                                 Box(
                                     modifier = Modifier
-                                        .size(5.dp)
-                                        .background(colors.ink, CircleShape),
+                                        .size(4.2.dp)
+                                        .background(smallDotTint, CircleShape),
                                 )
                             }
                         }

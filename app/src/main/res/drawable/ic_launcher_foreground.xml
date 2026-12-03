@@ -1,19 +1,68 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:scaleX="1.6"
-        android:scaleY="1.6"
-        android:translateX="15"
-        android:translateY="15">
-        <!-- DeepSeek stylized badge / letter D with sleek tech cut -->
-        <path
-            android:fillColor="#4D6BFE"
-            android:pathData="M18,12 L30,12 C36.6,12 42,17.4 42,24 C42,30.6 36.6,36 30,36 L18,36 Z M24,18 L24,30 L29.5,30 C32.8,30 35.5,27.3 35.5,24 C35.5,20.7 32.8,18 29.5,18 Z" />
-        <path
-            android:fillColor="#6E85FF"
-            android:pathData="M18,13.5 A2.5,2.5 0 1,1 18,18.5 A2.5,2.5 0 1,1 18,13.5" />
-    </group>
+    <!-- Ambient drop shadows under central widget slate (inside 66dp safe zone) -->
+    <path
+        android:fillColor="#24091447"
+        android:pathData="M41,32L67,32A11,11 0 0 1 78,43L78,69A11,11 0 0 1 67,80L41,80A11,11 0 0 1 30,69L30,43A11,11 0 0 1 41,32Z" />
+    <path
+        android:fillColor="#16091447"
+        android:pathData="M41,31L67,31A11,11 0 0 1 78,42L78,68A11,11 0 0 1 67,79L41,79A11,11 0 0 1 30,68L30,42A11,11 0 0 1 41,31Z" />
+
+    <!-- Central Linen Pearl widget card -->
+    <path android:pathData="M41,30L67,30A11,11 0 0 1 78,41L78,67A11,11 0 0 1 67,78L41,78A11,11 0 0 1 30,67L30,41A11,11 0 0 1 41,30Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="54"
+                android:startY="30"
+                android:endX="54"
+                android:endY="78">
+                <item android:color="#FFFFFFFF" android:offset="0.0" />
+                <item android:color="#FFF0F5FE" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Status beacon dot halo + Cobalt dot -->
+    <path
+        android:fillColor="#1F3B5BFD"
+        android:pathData="M34.4,39A3.6,3.6 0 1 0 41.6,39A3.6,3.6 0 1 0 34.4,39Z" />
+    <path
+        android:fillColor="#FF3B5BFD"
+        android:pathData="M35.9,39A2.1,2.1 0 1 0 40.1,39A2.1,2.1 0 1 0 35.9,39Z" />
+
+    <!-- Top brand micro-bar -->
+    <path
+        android:fillColor="#FFBAC6E2"
+        android:pathData="M43.7,37.8L55.3,37.8A1.2,1.2 0 0 1 56.5,39L56.5,39A1.2,1.2 0 0 1 55.3,40.2L43.7,40.2A1.2,1.2 0 0 1 42.5,39L42.5,39A1.2,1.2 0 0 1 43.7,37.8Z" />
+
+    <!-- Hero balance figure silhouette (bold integer + calm decimal) -->
+    <path
+        android:fillColor="#FF101521"
+        android:pathData="M39.5,45.5L54,45.5A3.5,3.5 0 0 1 57.5,49L57.5,49A3.5,3.5 0 0 1 54,52.5L39.5,52.5A3.5,3.5 0 0 1 36,49L36,49A3.5,3.5 0 0 1 39.5,45.5Z" />
+    <path
+        android:fillColor="#FF68748D"
+        android:pathData="M62.75,47L68.75,47A2.75,2.75 0 0 1 71.5,49.75L71.5,49.75A2.75,2.75 0 0 1 68.75,52.5L62.75,52.5A2.75,2.75 0 0 1 60,49.75L60,49.75A2.75,2.75 0 0 1 62.75,47Z" />
+
+    <!-- Bottom 2-column recessed breakdown tray + border -->
+    <path
+        android:fillColor="#FFE7EEF9"
+        android:strokeColor="#FFD2DCF0"
+        android:strokeWidth="0.7"
+        android:pathData="M41,57.5L67,57.5A5.5,5.5 0 0 1 72.5,63L72.5,67A5.5,5.5 0 0 1 67,72.5L41,72.5A5.5,5.5 0 0 1 35.5,67L35.5,63A5.5,5.5 0 0 1 41,57.5Z" />
+
+    <!-- Granted / Top-up dual bars & center divider -->
+    <path
+        android:fillColor="#FF3B5BFD"
+        android:pathData="M41.5,63L48,63A2,2 0 0 1 50,65L50,65A2,2 0 0 1 48,67L41.5,67A2,2 0 0 1 39.5,65L39.5,65A2,2 0 0 1 41.5,63Z" />
+    <path
+        android:fillColor="#FFC4D0E5"
+        android:pathData="M53.6,61L54.4,61L54.4,69L53.6,69Z" />
+    <path
+        android:fillColor="#FF7A869F"
+        android:pathData="M60,63L66.5,63A2,2 0 0 1 68.5,65L68.5,65A2,2 0 0 1 66.5,67L60,67A2,2 0 0 1 58,65L58,65A2,2 0 0 1 60,63Z" />
 </vector>

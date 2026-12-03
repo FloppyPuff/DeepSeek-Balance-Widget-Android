@@ -2,7 +2,6 @@ package com.example.deepseekwidget.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
@@ -12,10 +11,12 @@ import java.util.concurrent.TimeUnit
  * 基于协程与 OkHttp，无第三方重量级网络库依赖
  */
 object DeepSeekApiClient {
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(10, TimeUnit.SECONDS)
-        .build()
+    private val client by lazy {
+        NetworkClientProvider.baseClient.newBuilder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+            .build()
+    }
 
     suspend fun fetchBalance(apiKey: String): Result<BalanceData> = withContext(Dispatchers.IO) {
         runCatching {

@@ -5,9 +5,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -20,10 +22,23 @@ import com.example.deepseekwidget.R
  * - LinenUiFont (FontFamily.SansSerif)：系统默认无衬线中文与正文
  * - LinenMonoFont (FontFamily.Monospace)：API Key 掩码与密钥输入框
  */
+@OptIn(ExperimentalTextApi::class)
 val DisplayFontFamily = FontFamily(
-    Font(resId = R.font.space_grotesk, weight = FontWeight.Normal),
-    Font(resId = R.font.space_grotesk, weight = FontWeight.Medium),
-    Font(resId = R.font.space_grotesk_bold, weight = FontWeight.SemiBold),
+    Font(
+        resId = R.font.space_grotesk,
+        weight = FontWeight.Normal,
+        variationSettings = FontVariation.Settings(FontVariation.weight(400)),
+    ),
+    Font(
+        resId = R.font.space_grotesk,
+        weight = FontWeight.Medium,
+        variationSettings = FontVariation.Settings(FontVariation.weight(500)),
+    ),
+    Font(
+        resId = R.font.space_grotesk,
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(600)),
+    ),
     Font(resId = R.font.space_grotesk_bold, weight = FontWeight.Bold),
 )
 
@@ -35,6 +50,7 @@ data class LinenCobaltColors(
     val isDark: Boolean,
     val paper: Color,
     val card: Color,
+    val drawer: Color,
     val floatingBar: Color,
     val well: Color,
     val hairline: Color,
@@ -43,6 +59,7 @@ data class LinenCobaltColors(
     val secondary: Color,
     val tertiary: Color,
     val cobalt: Color,
+    val cobaltFill: Color,
     val cobaltSoft: Color,
     val cobaltRest: Color,
     val onCobalt: Color,
@@ -54,21 +71,23 @@ data class LinenCobaltColors(
 
 val LightLinenCobaltColors = LinenCobaltColors(
     isDark = false,
-    paper = Color(0xFFF4F5F7),
+    paper = Color(0xFFF2F4F8),
     card = Color(0xFFFFFFFF),
+    drawer = Color(0xFFF6F8FB),
     floatingBar = Color(0xFFFFFFFF),
-    well = Color(0xFFF0F2F5),
-    hairline = Color(0xFFE5E7EC),
+    well = Color(0xFFEEF1F6),
+    hairline = Color(0xFFE2E6EF),
     ink = Color(0xFF0F1115),
     text = Color(0xFF2C313A),
     secondary = Color(0xFF68707D),
     tertiary = Color(0xFF9AA1AE),
     cobalt = Color(0xFF3B5BFD),
+    cobaltFill = Color(0xFF3B5BFD),
     cobaltSoft = Color(0x143B5BFD),
     cobaltRest = Color(0x383B5BFD),
     onCobalt = Color(0xFFFFFFFF),
     danger = Color(0xFFDC2626),
-    dangerSoft = Color(0x12DC2626),
+    dangerSoft = Color(0x14DC2626),
     success = Color(0xFF059669),
     successSoft = Color(0x14059669),
 )
@@ -77,6 +96,7 @@ val DarkLinenCobaltColors = LinenCobaltColors(
     isDark = true,
     paper = Color(0xFF0C0D10),
     card = Color(0xFF16181D),
+    drawer = Color(0xFF121419),
     floatingBar = Color(0xFF1E2128),
     well = Color(0xFF22252C),
     hairline = Color(0xFF2A2E37),
@@ -84,9 +104,10 @@ val DarkLinenCobaltColors = LinenCobaltColors(
     text = Color(0xFFD5D9E2),
     secondary = Color(0xFF9BA3B3),
     tertiary = Color(0xFF768092),
-    cobalt = Color(0xFF607EFF),
-    cobaltSoft = Color(0x26607EFF),
-    cobaltRest = Color(0x38607EFF),
+    cobalt = Color(0xFF8BA2FF),
+    cobaltFill = Color(0xFF4C62F5),
+    cobaltSoft = Color(0x268BA2FF),
+    cobaltRest = Color(0x524C62F5),
     onCobalt = Color(0xFFFFFFFF),
     danger = Color(0xFFF87171),
     dangerSoft = Color(0x24F87171),

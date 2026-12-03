@@ -1,9 +1,35 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#121316"
-        android:pathData="M0,0h108v108h-108z" />
+    <!-- DeepSeek Cobalt rich diagonal base -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="10"
+                android:startY="8"
+                android:endX="98"
+                android:endY="102">
+                <item android:color="#FF6280FF" android:offset="0.0" />
+                <item android:color="#FF3B5BFD" android:offset="0.52" />
+                <item android:color="#FF2538B8" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Soft top-left studio glow -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="32"
+                android:centerY="26"
+                android:gradientRadius="62">
+                <item android:color="#3D9BB4FF" android:offset="0.0" />
+                <item android:color="#009BB4FF" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>

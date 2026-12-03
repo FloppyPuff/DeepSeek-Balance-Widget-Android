@@ -2,12 +2,16 @@
     <color name="ic_launcher_background">#121316</color>
 
     <!-- Modern Minimalist Obsidian Graphite (Dark Mode) Tokens -->
-    <color name="surface_bg">#121418</color>
+    <color name="surface_bg">#171A23</color>
     <color name="primary_ink">#F5F7FA</color>
     <color name="secondary_ink">#9BA3B3</color>
     <color name="muted_ink">#768092</color>
-    <color name="widget_button_bg">#22252C</color>
+    <color name="widget_button_bg">#232734</color>
+    <color name="widget_tray_bg">#11141B</color>
+    <color name="widget_tray_border">#0EFFFFFF</color>
+    <color name="widget_tray_divider">#14FFFFFF</color>
     <color name="hairline_border">#2A2E37</color>
-    <color name="accent_deepseek">#607EFF</color>
+    <color name="accent_deepseek">#8BA2FF</color>
     <color name="status_warning">#F87171</color>
+    <color name="status_warning_soft">#24F87171</color>
 </resources>

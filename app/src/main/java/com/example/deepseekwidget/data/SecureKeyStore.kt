@@ -23,8 +23,13 @@ object SecureKeyStore {
     private const val KEY_AUTO_CHECK_UPDATE = "auto_check_update"
     private const val KEY_PRIVACY_MODE = "privacy_mode"
     private const val KEY_USE_ENGLISH_WIDGET_LABELS = "use_english_widget_labels"
+    private const val KEY_WIDGET_LABEL_MODE = "widget_label_mode"
+    private const val KEY_APP_LANGUAGE = "app_language"
+    private const val KEY_HAPTIC_FEEDBACK_ENABLED = "haptic_feedback_enabled"
     private const val KEY_LAST_NOTIFIED_LOW_BALANCE_TIME = "last_notified_low_balance_time"
     private const val KEY_LAST_NOTIFIED_LOW_BALANCE_AMOUNT = "last_notified_low_balance_amount"
+    private const val KEY_LAST_AUTO_UPDATE_CHECK_TIME = "last_auto_update_check_time"
+    private const val KEY_LAST_WIDGET_AUTO_SYNC_TIME = "last_widget_auto_sync_time"
 
     @Volatile
     private var cachedPrefs: SharedPreferences? = null
@@ -53,7 +58,13 @@ object SecureKeyStore {
     private var cachedPrivacyMode: Boolean? = null
 
     @Volatile
-    private var cachedUseEnglishWidgetLabels: Boolean? = null
+    private var cachedWidgetLabelMode: WidgetLabelMode? = null
+
+    @Volatile
+    private var cachedAppLanguage: AppLanguage? = null
+
+    @Volatile
+    private var cachedHapticFeedbackEnabled: Boolean? = null
 
     private fun getEncryptedPrefs(context: Context): SharedPreferences {
         return cachedPrefs ?: synchronized(this) {
@@ -62,7 +73,7 @@ object SecureKeyStore {
     }
 
     private fun createEncryptedPrefsWithFallback(context: Context): SharedPreferences {
-        val appContext = context.applicationContext
+        val appContext = context.applicationContext ?: context
         return try {
             createEncryptedPrefs(appContext)
         } catch (e: Exception) {
@@ -229,18 +240,73 @@ object SecureKeyStore {
         }
     }
 
-    fun isUseEnglishWidgetLabels(context: Context): Boolean {
-        cachedUseEnglishWidgetLabels?.let { return it }
+    fun getAppLanguage(context: Context): AppLanguage {
+        cachedAppLanguage?.let { return it }
         return runCatching {
-            getEncryptedPrefs(context).getBoolean(KEY_USE_ENGLISH_WIDGET_LABELS, false)
-        }.getOrDefault(false).also { cachedUseEnglishWidgetLabels = it }
+            val name = getEncryptedPrefs(context).getString(KEY_APP_LANGUAGE, AppLanguage.SYSTEM.name)
+            AppLanguage.valueOf(name ?: AppLanguage.SYSTEM.name)
+        }.getOrDefault(AppLanguage.SYSTEM).also { cachedAppLanguage = it }
     }
 
-    fun setUseEnglishWidgetLabels(context: Context, enabled: Boolean) {
-        cachedUseEnglishWidgetLabels = enabled
+    fun setAppLanguage(context: Context, language: AppLanguage) {
+        cachedAppLanguage = language
         runCatching {
             getEncryptedPrefs(context).edit()
-                .putBoolean(KEY_USE_ENGLISH_WIDGET_LABELS, enabled)
+                .putString(KEY_APP_LANGUAGE, language.name)
+                .apply()
+        }
+    }
+
+    fun getWidgetLabelMode(context: Context): WidgetLabelMode {
+        cachedWidgetLabelMode?.let { return it }
+        return runCatching {
+            val prefs = getEncryptedPrefs(context)
+            val stored = prefs.getString(KEY_WIDGET_LABEL_MODE, null)
+            when {
+                stored != null -> WidgetLabelMode.valueOf(stored)
+                prefs.contains(KEY_USE_ENGLISH_WIDGET_LABELS) -> {
+                    val legacyEnglish = prefs.getBoolean(KEY_USE_ENGLISH_WIDGET_LABELS, false)
+                    if (legacyEnglish) WidgetLabelMode.EN else WidgetLabelMode.ZH
+                }
+                else -> WidgetLabelMode.FOLLOW_APP
+            }
+        }.getOrDefault(WidgetLabelMode.FOLLOW_APP).also { cachedWidgetLabelMode = it }
+    }
+
+    fun setWidgetLabelMode(context: Context, mode: WidgetLabelMode) {
+        cachedWidgetLabelMode = mode
+        runCatching {
+            getEncryptedPrefs(context).edit()
+                .putString(KEY_WIDGET_LABEL_MODE, mode.name)
+                .apply()
+        }
+    }
+
+    fun resolveWidgetUseEnglish(context: Context): Boolean {
+        return LocaleHelper.resolveWidgetUseEnglish(
+            widgetLabelMode = getWidgetLabelMode(context),
+            appLanguage = getAppLanguage(context),
+        )
+    }
+
+    fun isUseEnglishWidgetLabels(context: Context): Boolean = resolveWidgetUseEnglish(context)
+
+    fun setUseEnglishWidgetLabels(context: Context, enabled: Boolean) {
+        setWidgetLabelMode(context, if (enabled) WidgetLabelMode.EN else WidgetLabelMode.ZH)
+    }
+
+    fun isHapticFeedbackEnabled(context: Context): Boolean {
+        cachedHapticFeedbackEnabled?.let { return it }
+        return runCatching {
+            getEncryptedPrefs(context).getBoolean(KEY_HAPTIC_FEEDBACK_ENABLED, true)
+        }.getOrDefault(true).also { cachedHapticFeedbackEnabled = it }
+    }
+
+    fun setHapticFeedbackEnabled(context: Context, enabled: Boolean) {
+        cachedHapticFeedbackEnabled = enabled
+        runCatching {
+            getEncryptedPrefs(context).edit()
+                .putBoolean(KEY_HAPTIC_FEEDBACK_ENABLED, enabled)
                 .apply()
         }
     }
@@ -271,6 +337,34 @@ object SecureKeyStore {
             getEncryptedPrefs(context).edit()
                 .remove(KEY_LAST_NOTIFIED_LOW_BALANCE_TIME)
                 .remove(KEY_LAST_NOTIFIED_LOW_BALANCE_AMOUNT)
+                .apply()
+        }
+    }
+
+    fun getLastAutoUpdateCheckTime(context: Context): Long {
+        return runCatching {
+            getEncryptedPrefs(context).getLong(KEY_LAST_AUTO_UPDATE_CHECK_TIME, 0L)
+        }.getOrDefault(0L)
+    }
+
+    fun recordAutoUpdateCheckTime(context: Context, timestampMs: Long = System.currentTimeMillis()) {
+        runCatching {
+            getEncryptedPrefs(context).edit()
+                .putLong(KEY_LAST_AUTO_UPDATE_CHECK_TIME, timestampMs)
+                .apply()
+        }
+    }
+
+    fun getLastWidgetAutoSyncTime(context: Context): Long {
+        return runCatching {
+            getEncryptedPrefs(context).getLong(KEY_LAST_WIDGET_AUTO_SYNC_TIME, 0L)
+        }.getOrDefault(0L)
+    }
+
+    fun recordWidgetAutoSyncTime(context: Context, timestampMs: Long = System.currentTimeMillis()) {
+        runCatching {
+            getEncryptedPrefs(context).edit()
+                .putLong(KEY_LAST_WIDGET_AUTO_SYNC_TIME, timestampMs)
                 .apply()
         }
     }

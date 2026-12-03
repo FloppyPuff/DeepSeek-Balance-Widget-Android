@@ -1,7 +1,12 @@
 package com.example.deepseekwidget.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,20 +25,22 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.TrendingDown
+import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -41,13 +48,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -56,16 +70,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.deepseekwidget.BuildConfig
 import com.example.deepseekwidget.R
+import com.example.deepseekwidget.data.AppLanguage
 import com.example.deepseekwidget.data.SecureKeyStore
 import com.example.deepseekwidget.data.ThemeMode
 import com.example.deepseekwidget.data.UpdateCheckState
+import com.example.deepseekwidget.data.WidgetLabelMode
 import com.example.deepseekwidget.ui.MainUiState
+import com.example.deepseekwidget.ui.components.LinenCollapsingTopBar
 import com.example.deepseekwidget.ui.components.LinenExpandableRow
 import com.example.deepseekwidget.ui.components.LinenFormCaption
 import com.example.deepseekwidget.ui.components.LinenGroupedCard
 import com.example.deepseekwidget.ui.components.LinenInsetDivider
 import com.example.deepseekwidget.ui.components.LinenListRow
 import com.example.deepseekwidget.ui.components.LinenPill
+import com.example.deepseekwidget.ui.components.LinenPillTone
 import com.example.deepseekwidget.ui.components.LinenSegmentedPillRow
 import com.example.deepseekwidget.ui.components.LinenStaggeredItem
 import com.example.deepseekwidget.ui.components.LinenSwitchRow
@@ -74,13 +92,18 @@ import com.example.deepseekwidget.ui.theme.LinenCobaltSpacing
 import com.example.deepseekwidget.ui.theme.LinenCobaltTypography
 import com.example.deepseekwidget.ui.theme.LinenUiFont
 import com.example.deepseekwidget.ui.theme.LocalLinenColors
+import com.example.deepseekwidget.ui.theme.appStr
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 
 @Composable
 fun SettingsScreen(
     uiState: MainUiState,
     updateState: UpdateCheckState,
     onThemeModeChange: (ThemeMode) -> Unit,
-    onUseEnglishLabelsChange: (Boolean) -> Unit,
+    onAppLanguageChange: (AppLanguage) -> Unit,
+    onWidgetLabelModeChange: (WidgetLabelMode) -> Unit,
+    onHapticFeedbackChange: (Boolean) -> Unit,
     onThresholdSelected: (Float) -> Unit,
     onCustomThresholdChanged: (String) -> Unit,
     onLowBalanceNotificationChange: (Boolean) -> Unit,
@@ -92,9 +115,12 @@ fun SettingsScreen(
     onAutoCheckUpdateChange: (Boolean) -> Unit,
     onOpenGitHub: () -> Unit,
     onShowAboutDialog: () -> Unit,
+    scrollState: ScrollState = rememberScrollState(),
+    suppressTopTitle: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalLinenColors.current
+    val topHazeState = rememberHazeState()
     val currencySymbol = uiState.balanceData?.currencySymbol ?: "¥"
     var expandedKey by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -107,9 +133,21 @@ fun SettingsScreen(
     }
 
     val themeLabel = when (uiState.themeMode) {
-        ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
-        ThemeMode.LIGHT -> stringResource(R.string.theme_light)
-        ThemeMode.DARK -> stringResource(R.string.theme_dark)
+        ThemeMode.SYSTEM -> appStr(R.string.theme_system)
+        ThemeMode.LIGHT -> appStr(R.string.theme_light)
+        ThemeMode.DARK -> appStr(R.string.theme_dark)
+    }
+
+    val appLanguageLabel = when (uiState.appLanguage) {
+        AppLanguage.SYSTEM -> appStr(R.string.language_system)
+        AppLanguage.ZH -> "中文"
+        AppLanguage.EN -> "English"
+    }
+
+    val widgetLabelModeText = when (uiState.widgetLabelMode) {
+        WidgetLabelMode.FOLLOW_APP -> appStr(R.string.widget_labels_follow)
+        WidgetLabelMode.ZH -> "中文"
+        WidgetLabelMode.EN -> "English"
     }
 
     val formattedThreshold = if (uiState.lowBalanceThreshold % 1f == 0f) {
@@ -118,7 +156,7 @@ fun SettingsScreen(
         uiState.lowBalanceThreshold.toString()
     }
 
-    val manualIntervalLabel = stringResource(R.string.interval_manual)
+    val manualIntervalLabel = appStr(R.string.interval_manual)
     val intervalLabel = when (uiState.syncIntervalMinutes) {
         SecureKeyStore.SYNC_INTERVAL_MANUAL -> manualIntervalLabel
         15L -> "15m"
@@ -128,46 +166,43 @@ fun SettingsScreen(
         else -> "${uiState.syncIntervalMinutes}m"
     }
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.paper)
-            .imePadding()
-            .verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .background(colors.paper),
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 560.dp)
-                .fillMaxWidth()
-                .padding(horizontal = LinenCobaltSpacing.margin)
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(top = 16.dp, bottom = 120.dp),
+                .fillMaxSize()
+                .hazeSource(state = topHazeState)
+                .imePadding()
+                .verticalScroll(scrollState),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                text = stringResource(R.string.settings_title),
-                color = colors.ink,
-                style = LinenCobaltTypography.largeTitle,
-            )
-
-            Spacer(Modifier.height(18.dp))
-
-            // 1. 显示（外观 + 明细标签）
-            LinenFormCaption(text = "显示")
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 560.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = LinenCobaltSpacing.margin)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(top = 69.dp, bottom = 120.dp),
+            ) {
+                // 1. 显示（外观 + 应用语言 + 小组件标签 + 触感反馈）
+            LinenFormCaption(text = appStr(R.string.settings_section_display))
             LinenGroupedCard {
                 LinenExpandableRow(
                     icon = Icons.Outlined.Palette,
-                    label = stringResource(R.string.theme_title),
+                    label = appStr(R.string.theme_title),
                     trailingText = themeLabel,
                     expanded = expandedKey == "theme",
                     onToggle = { toggle("theme") },
                 ) {
                     val themeModes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
                     val themeOptions = listOf(
-                        stringResource(R.string.theme_system),
-                        stringResource(R.string.theme_light),
-                        stringResource(R.string.theme_dark),
+                        appStr(R.string.theme_system),
+                        appStr(R.string.theme_light),
+                        appStr(R.string.theme_dark),
                     )
                     LinenStaggeredItem(visible = expandedKey == "theme", index = 0) {
                         LinenSegmentedPillRow(
@@ -182,31 +217,72 @@ fun SettingsScreen(
                 LinenInsetDivider()
 
                 LinenExpandableRow(
-                    icon = Icons.Outlined.Translate,
-                    label = "小组件标签",
-                    trailingText = if (uiState.useEnglishWidgetLabels) "English" else "中文",
-                    expanded = expandedKey == "labels",
-                    onToggle = { toggle("labels") },
+                    icon = Icons.Outlined.Language,
+                    label = appStr(R.string.language_title),
+                    trailingText = appLanguageLabel,
+                    expanded = expandedKey == "language",
+                    onToggle = { toggle("language") },
                 ) {
-                    LinenStaggeredItem(visible = expandedKey == "labels", index = 0) {
+                    val languages = listOf(AppLanguage.SYSTEM, AppLanguage.ZH, AppLanguage.EN)
+                    val languageOptions = listOf(
+                        appStr(R.string.language_system),
+                        "中文",
+                        "English",
+                    )
+                    LinenStaggeredItem(visible = expandedKey == "language", index = 0) {
                         LinenSegmentedPillRow(
-                            options = listOf("中文", "English"),
-                            selectedIndex = if (uiState.useEnglishWidgetLabels) 1 else 0,
-                            onSelect = { idx -> onUseEnglishLabelsChange(idx == 1) },
+                            options = languageOptions,
+                            selectedIndex = languages.indexOf(uiState.appLanguage).coerceAtLeast(0),
+                            onSelect = { idx -> onAppLanguageChange(languages[idx]) },
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                         )
                     }
                 }
+
+                LinenInsetDivider()
+
+                LinenExpandableRow(
+                    icon = Icons.Outlined.Translate,
+                    label = appStr(R.string.widget_labels_title),
+                    trailingText = widgetLabelModeText,
+                    expanded = expandedKey == "labels",
+                    onToggle = { toggle("labels") },
+                ) {
+                    val labelModes = listOf(WidgetLabelMode.FOLLOW_APP, WidgetLabelMode.ZH, WidgetLabelMode.EN)
+                    val labelOptions = listOf(
+                        appStr(R.string.widget_labels_follow),
+                        "中文",
+                        "English",
+                    )
+                    LinenStaggeredItem(visible = expandedKey == "labels", index = 0) {
+                        LinenSegmentedPillRow(
+                            options = labelOptions,
+                            selectedIndex = labelModes.indexOf(uiState.widgetLabelMode).coerceAtLeast(0),
+                            onSelect = { idx -> onWidgetLabelModeChange(labelModes[idx]) },
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        )
+                    }
+                }
+
+                LinenInsetDivider()
+
+                LinenSwitchRow(
+                    icon = Icons.Outlined.Vibration,
+                    label = appStr(R.string.haptic_feedback_title),
+                    checked = uiState.isHapticFeedbackEnabled,
+                    onCheckedChange = onHapticFeedbackChange,
+                    hapticOnToggle = false,
+                )
             }
 
             Spacer(Modifier.height(LinenCobaltSpacing.formGroupGap))
 
             // 2. 监控（低余额警戒线 + 同步周期 + 通知 + 脱敏）
-            LinenFormCaption(text = "监控")
+            LinenFormCaption(text = appStr(R.string.settings_section_monitoring))
             LinenGroupedCard {
                 LinenExpandableRow(
-                    icon = Icons.AutoMirrored.Outlined.TrendingDown,
-                    label = stringResource(R.string.threshold_title),
+                    leadingIcon = { ThresholdLineGlyph(tint = colors.secondary) },
+                    label = appStr(R.string.threshold_title),
                     trailingPillText = "$currencySymbol$formattedThreshold",
                     trailingMono = true,
                     expanded = expandedKey == "threshold",
@@ -239,7 +315,7 @@ fun SettingsScreen(
                         Spacer(Modifier.height(8.dp))
 
                         Text(
-                            text = "低于设定金额时，小组件指示灯变红并推送提醒",
+                            text = appStr(R.string.threshold_desc),
                             color = colors.tertiary,
                             style = LinenCobaltTypography.rowSub.copy(fontSize = 12.sp),
                             modifier = Modifier.padding(horizontal = 2.dp),
@@ -251,7 +327,7 @@ fun SettingsScreen(
 
                 LinenExpandableRow(
                     icon = Icons.Outlined.Schedule,
-                    label = stringResource(R.string.interval_title),
+                    label = appStr(R.string.interval_title),
                     trailingText = intervalLabel,
                     trailingMono = SecureKeyStore.isAutoSyncEnabled(uiState.syncIntervalMinutes),
                     expanded = expandedKey == "interval",
@@ -281,9 +357,9 @@ fun SettingsScreen(
 
                         Text(
                             text = if (SecureKeyStore.isAutoSyncEnabled(uiState.syncIntervalMinutes)) {
-                                "约每 $intervalLabel 在系统联网空闲时静默同步"
+                                appStr(R.string.interval_auto_desc, intervalLabel)
                             } else {
-                                "仅手动点击刷新，不消耗后台唤醒"
+                                appStr(R.string.interval_manual_desc)
                             },
                             color = colors.tertiary,
                             style = LinenCobaltTypography.rowSub.copy(fontSize = 12.sp),
@@ -296,7 +372,7 @@ fun SettingsScreen(
 
                 LinenSwitchRow(
                     icon = Icons.Outlined.Notifications,
-                    label = "低余额系统通知",
+                    label = appStr(R.string.low_balance_notify_title),
                     checked = uiState.isLowBalanceNotificationEnabled,
                     onCheckedChange = onLowBalanceNotificationChange,
                 )
@@ -305,7 +381,7 @@ fun SettingsScreen(
 
                 LinenSwitchRow(
                     icon = Icons.Outlined.VisibilityOff,
-                    label = "隐藏小组件金额",
+                    label = appStr(R.string.privacy_mode_title),
                     checked = uiState.isPrivacyModeEnabled,
                     onCheckedChange = onPrivacyModeChange,
                 )
@@ -314,7 +390,7 @@ fun SettingsScreen(
             // 3. 凭据（仅已配置时显示，收敛为克制的白卡红字风格）
             if (uiState.isConfigured) {
                 Spacer(Modifier.height(LinenCobaltSpacing.formGroupGap))
-                LinenFormCaption(text = "凭据")
+                LinenFormCaption(text = appStr(R.string.settings_section_credentials))
                 LinenGroupedCard {
                     Row(
                         modifier = Modifier
@@ -337,7 +413,7 @@ fun SettingsScreen(
                         }
                         Spacer(Modifier.width(LinenCobaltSpacing.iconTextGap))
                         Text(
-                            text = stringResource(R.string.key_remove),
+                            text = appStr(R.string.key_remove),
                             color = colors.danger,
                             style = LinenCobaltTypography.rowLabel.copy(fontWeight = FontWeight.Medium),
                             maxLines = 1,
@@ -351,7 +427,7 @@ fun SettingsScreen(
             Spacer(Modifier.height(LinenCobaltSpacing.formGroupGap))
 
             // 4. 关于
-            LinenFormCaption(text = "关于")
+            LinenFormCaption(text = appStr(R.string.settings_section_about))
             LinenGroupedCard {
                 VersionUpdateRow(
                     updateState = updateState,
@@ -360,15 +436,15 @@ fun SettingsScreen(
                 )
                 LinenInsetDivider()
                 LinenSwitchRow(
-                    icon = Icons.Outlined.SystemUpdate,
-                    label = "自动检查更新",
+                    icon = Icons.Outlined.CloudDownload,
+                    label = appStr(R.string.auto_check_update_title),
                     checked = uiState.autoCheckUpdateEnabled,
                     onCheckedChange = onAutoCheckUpdateChange,
                 )
                 LinenInsetDivider()
                 LinenListRow(
                     icon = Icons.Outlined.Code,
-                    label = "GitHub 仓库",
+                    label = appStr(R.string.github_repo_title),
                     trailingText = "FloppyPuff",
                     isExternalLink = true,
                     onClick = onOpenGitHub,
@@ -376,12 +452,21 @@ fun SettingsScreen(
                 LinenInsetDivider()
                 LinenListRow(
                     icon = Icons.Outlined.VerifiedUser,
-                    label = "隐私与声明",
+                    label = appStr(R.string.about_disclaimer_title),
                     showChevron = true,
                     onClick = onShowAboutDialog,
                 )
             }
         }
+        }
+
+        LinenCollapsingTopBar(
+            title = appStr(R.string.settings_title),
+            scrollState = scrollState,
+            hazeState = topHazeState,
+            suppressTitle = suppressTopTitle,
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
     }
 }
 
@@ -392,12 +477,24 @@ private fun WellAmountField(
     onValueChange: (String) -> Unit,
 ) {
     val colors = LocalLinenColors.current
+    var isFocused by remember { mutableStateOf(false) }
+    val borderColor by animateColorAsState(
+        targetValue = if (isFocused) colors.cobalt else colors.hairline,
+        animationSpec = tween(durationMillis = 160),
+        label = "thresholdFieldBorder",
+    )
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(44.dp)
             .clip(LinenCobaltRadius.FieldShape)
-            .background(colors.well)
+            .background(if (colors.isDark) colors.well else colors.card)
+            .border(
+                width = if (isFocused) 1.2.dp else 1.dp,
+                color = borderColor,
+                shape = LinenCobaltRadius.FieldShape,
+            )
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -415,7 +512,7 @@ private fun WellAmountField(
         ) {
             if (value.isEmpty()) {
                 Text(
-                    text = "自定义金额",
+                    text = appStr(R.string.threshold_input_hint),
                     color = colors.tertiary,
                     fontFamily = LinenUiFont,
                     fontSize = 15.sp,
@@ -431,9 +528,62 @@ private fun WellAmountField(
                 ),
                 cursorBrush = SolidColor(colors.cobalt),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { isFocused = it.isFocused },
             )
         }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = appStr(R.string.threshold_custom_tag),
+            color = if (isFocused) colors.cobalt else colors.tertiary,
+            style = LinenCobaltTypography.rowSub.copy(fontSize = 12.5.sp),
+        )
+    }
+}
+
+@Composable
+private fun ThresholdLineGlyph(
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier.size(20.dp)) {
+        val w = size.width
+        val h = size.height
+
+        // 水平低余额警戒基线
+        drawLine(
+            color = tint.copy(alpha = 0.45f),
+            start = Offset(w * 0.14f, h * 0.80f),
+            end = Offset(w * 0.86f, h * 0.80f),
+            strokeWidth = 1.75.dp.toPx() * 0.9f,
+            cap = StrokeCap.Round,
+        )
+
+        val strokePx = 1.75.dp.toPx()
+
+        // 均衡线宽的跌破折线与箭头
+        val trendPath = Path().apply {
+            moveTo(w * 0.16f, h * 0.28f)
+            lineTo(w * 0.44f, h * 0.56f)
+            lineTo(w * 0.58f, h * 0.42f)
+            lineTo(w * 0.82f, h * 0.66f)
+        }
+        drawPath(
+            path = trendPath,
+            color = tint,
+            style = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+        val arrowPath = Path().apply {
+            moveTo(w * 0.65f, h * 0.66f)
+            lineTo(w * 0.82f, h * 0.66f)
+            lineTo(w * 0.82f, h * 0.49f)
+        }
+        drawPath(
+            path = arrowPath,
+            color = tint,
+            style = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
     }
 }
 
@@ -445,8 +595,8 @@ private fun VersionUpdateRow(
 ) {
     val colors = LocalLinenColors.current
     val subtitle = when (updateState) {
-        is UpdateCheckState.UpToDate -> "v${BuildConfig.VERSION_NAME} · 已是最新"
-        is UpdateCheckState.Error -> "v${BuildConfig.VERSION_NAME} · 检查失败"
+        is UpdateCheckState.UpToDate -> appStr(R.string.version_up_to_date, BuildConfig.VERSION_NAME)
+        is UpdateCheckState.Error -> appStr(R.string.version_check_failed, BuildConfig.VERSION_NAME)
         else -> "v${BuildConfig.VERSION_NAME}"
     }
 
@@ -471,7 +621,7 @@ private fun VersionUpdateRow(
         Spacer(Modifier.width(LinenCobaltSpacing.iconTextGap))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "版本",
+                text = appStr(R.string.version_row_title),
                 color = colors.ink,
                 style = LinenCobaltTypography.rowLabel,
             )
@@ -495,7 +645,7 @@ private fun VersionUpdateRow(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "检查中…",
+                        text = appStr(R.string.version_checking),
                         color = colors.tertiary,
                         style = LinenCobaltTypography.rowSub,
                     )
@@ -503,21 +653,26 @@ private fun VersionUpdateRow(
             }
             is UpdateCheckState.HasUpdate -> {
                 LinenPill(
-                    text = "新版 v${updateState.updateInfo.latestVersion}",
-                    urgent = true,
+                    text = appStr(R.string.version_new_badge, updateState.updateInfo.latestVersion),
+                    tone = LinenPillTone.COBALT,
                     onClick = onShowUpdateDialog,
                 )
             }
             is UpdateCheckState.UpToDate, is UpdateCheckState.Error, UpdateCheckState.Idle -> {
-                Text(
-                    text = "检查更新",
-                    color = colors.cobalt,
-                    style = LinenCobaltTypography.action,
+                Box(
                     modifier = Modifier
-                        .clip(LinenCobaltRadius.FieldShape)
+                        .clip(CircleShape)
+                        .background(colors.cobaltSoft)
                         .clickable(role = Role.Button, onClick = onCheckUpdate)
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
-                )
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = appStr(R.string.action_check_update),
+                        color = colors.cobalt,
+                        style = LinenCobaltTypography.action.copy(fontSize = 13.sp),
+                    )
+                }
             }
         }
     }

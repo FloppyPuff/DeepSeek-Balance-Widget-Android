@@ -50,6 +50,8 @@ class WidgetSyncRepository(private val context: Context) {
         }
     }
 
+    private fun localizedContext(): Context = LocaleHelper.localizedContext(context)
+
     /**
      * 更新告警阈值并立即重算全量小组件预警红/蓝指示灯状态
      */
@@ -70,10 +72,15 @@ class WidgetSyncRepository(private val context: Context) {
     /**
      * 更新小组件底部明细标签语言并立即刷新所有桌面小组件
      */
-    suspend fun updateUseEnglishLabels(enabled: Boolean) {
-        SecureKeyStore.setUseEnglishWidgetLabels(context, enabled)
+    suspend fun updateWidgetLabelMode(mode: WidgetLabelMode) {
+        SecureKeyStore.setWidgetLabelMode(context, mode)
+        refreshWidgetLabels()
+    }
+
+    suspend fun refreshWidgetLabels() {
+        val useEnglish = SecureKeyStore.resolveWidgetUseEnglish(context)
         updateAllWidgetStates { prefs, _ ->
-            prefs[WidgetPrefsKeys.USE_ENGLISH_LABELS] = enabled
+            prefs[WidgetPrefsKeys.USE_ENGLISH_LABELS] = useEnglish
         }
     }
 
@@ -112,6 +119,7 @@ class WidgetSyncRepository(private val context: Context) {
 
         result.onSuccess { data ->
             BalanceCache.save(context, data, timeStr)
+            SecureKeyStore.recordWidgetAutoSyncTime(context)
         }.onFailure { err ->
             BalanceCache.markError(context, err.localizedMessage ?: "Sync Failed")
         }
@@ -120,7 +128,7 @@ class WidgetSyncRepository(private val context: Context) {
             updateAppWidgetState(context, glanceId) { prefs ->
                 prefs[WidgetPrefsKeys.IS_LOADING] = false
                 prefs[WidgetPrefsKeys.LAST_REFRESH_TIMESTAMP] = System.currentTimeMillis()
-                prefs[WidgetPrefsKeys.USE_ENGLISH_LABELS] = SecureKeyStore.isUseEnglishWidgetLabels(context)
+                prefs[WidgetPrefsKeys.USE_ENGLISH_LABELS] = SecureKeyStore.resolveWidgetUseEnglish(context)
 
                 result.onSuccess { data ->
                     prefs[WidgetPrefsKeys.TOTAL_BALANCE] = data.totalBalance
@@ -130,6 +138,7 @@ class WidgetSyncRepository(private val context: Context) {
                     prefs[WidgetPrefsKeys.UPDATED_AT] = timeStr
                     prefs[WidgetPrefsKeys.HAS_ERROR] = false
                     prefs[WidgetPrefsKeys.ERROR_MSG] = ""
+                    prefs[WidgetPrefsKeys.IS_AVAILABLE] = data.isAvailable
                     val isLow = data.isLowBalance(threshold)
                     prefs[WidgetPrefsKeys.IS_LOW_BALANCE] = isLow
 
@@ -173,6 +182,7 @@ class WidgetSyncRepository(private val context: Context) {
 
         result.onSuccess { data ->
             BalanceCache.save(context, data, timeStr)
+            SecureKeyStore.recordWidgetAutoSyncTime(context)
             checkAndNotifyLowBalance(data, threshold)
         }.onFailure { err ->
             BalanceCache.markError(context, err.localizedMessage ?: "Sync Failed")
@@ -183,7 +193,7 @@ class WidgetSyncRepository(private val context: Context) {
                 updateAppWidgetState(context, id) { prefs ->
                     prefs[WidgetPrefsKeys.IS_LOADING] = false
                     prefs[WidgetPrefsKeys.LAST_REFRESH_TIMESTAMP] = System.currentTimeMillis()
-                    prefs[WidgetPrefsKeys.USE_ENGLISH_LABELS] = SecureKeyStore.isUseEnglishWidgetLabels(context)
+                    prefs[WidgetPrefsKeys.USE_ENGLISH_LABELS] = SecureKeyStore.resolveWidgetUseEnglish(context)
 
                     result.onSuccess { data ->
                         prefs[WidgetPrefsKeys.TOTAL_BALANCE] = data.totalBalance
@@ -193,6 +203,7 @@ class WidgetSyncRepository(private val context: Context) {
                         prefs[WidgetPrefsKeys.UPDATED_AT] = timeStr
                         prefs[WidgetPrefsKeys.HAS_ERROR] = false
                         prefs[WidgetPrefsKeys.ERROR_MSG] = ""
+                        prefs[WidgetPrefsKeys.IS_AVAILABLE] = data.isAvailable
                         prefs[WidgetPrefsKeys.IS_LOW_BALANCE] = data.isLowBalance(threshold)
                     }.onFailure { error ->
                         prefs[WidgetPrefsKeys.HAS_ERROR] = true
@@ -226,14 +237,15 @@ class WidgetSyncRepository(private val context: Context) {
     }
 
     private fun sendLowBalanceNotification(symbol: String, balance: String) {
+        val lCtx = localizedContext()
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 LOW_BALANCE_CHANNEL_ID,
-                "DeepSeek 余额告警",
+                lCtx.getString(R.string.notification_channel_name),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "当 DeepSeek API 余额低于警戒阈值时发送通知"
+                description = lCtx.getString(R.string.notification_channel_desc)
             }
             notificationManager.createNotificationChannel(channel)
         }
@@ -250,8 +262,8 @@ class WidgetSyncRepository(private val context: Context) {
 
         val notification = NotificationCompat.Builder(context, LOW_BALANCE_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_refresh_minimal)
-            .setContentTitle("DeepSeek 余额过低提醒")
-            .setContentText("当前可用余额仅为 $symbol$balance，请及时充值以防 API 服务中断。")
+            .setContentTitle(lCtx.getString(R.string.notification_low_balance_title))
+            .setContentText(lCtx.getString(R.string.notification_low_balance_body, symbol, balance))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
