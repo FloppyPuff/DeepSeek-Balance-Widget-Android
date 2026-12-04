@@ -1,92 +1,129 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DeepSeek Balance Widget (Android) - 1:1 UI Showcase & Promo Studio</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeepSeek Balance v1.6.2 — Linen Cobalt Showcase &amp; X Promo Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" /></noscript>
+  <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
     :root {
-      /* Obsidian (Dark Mode Tokens) */
-      --dark-canvas: #0B0C0F;
-      --dark-canvas-edge: #101218;
-      --dark-surface: #121316;
-      --dark-surface-highlight: #181A20;
-      --dark-card-bg: #1C1E24;
-      --dark-primary-ink: #FFFFFF;
-      --dark-secondary-ink: #8E95A5;
-      --dark-tertiary-ink: #636B78;
-      --dark-accent: #4D6BFE;
-      --dark-accent-glow: rgba(77, 107, 254, 0.22);
-      --dark-warning: #FF5252;
-      --dark-warning-glow: rgba(255, 82, 82, 0.25);
-      --dark-hairline: rgba(255, 255, 255, 0.10);
-      --dark-chip-fill: rgba(255, 255, 255, 0.08);
-      --dark-field-fill: #14161B;
-      --dark-on-accent: #FFFFFF;
+      /* Linen Cobalt Light Tokens (Single Source of Truth) */
+      --paper-light: #F2F4F8;
+      --card-light: #FFFFFF;
+      --drawer-light: #F6F8FB;
+      --floating-light: #FFFFFF;
+      --well-light: #EEF1F6;
+      --hairline-light: #E2E6EF;
+      --ink-light: #0F1115;
+      --text-light: #2C313A;
+      --secondary-light: #68707D;
+      --tertiary-light: #9AA1AE;
+      --cobalt-light: #3B5BFD;
+      --cobalt-fill-light: #3B5BFD;
+      --cobalt-soft-light: rgba(59, 91, 253, 0.08);
+      --danger-light: #DC2626;
+      --danger-soft-light: rgba(220, 38, 38, 0.08);
+      --success-light: #059669;
+      --success-soft-light: rgba(5, 150, 105, 0.09);
+      --widget-bg-light: #FFFFFF;
+      --widget-tray-light: #F6F8FB;
+      --widget-tray-border-light: rgba(226, 230, 239, 0.72);
+      --widget-btn-light: #F1F3F6;
+      --masked-dot-light: #334155;
 
-      /* Alabaster (Light Mode Tokens) */
-      --light-canvas: #F7F8FA;
-      --light-canvas-edge: #EFF2F6;
-      --light-surface: #FFFFFF;
-      --light-surface-highlight: #FAFBFD;
-      --light-card-bg: #FFFFFF;
-      --light-primary-ink: #111318;
-      --light-secondary-ink: #636B78;
-      --light-tertiary-ink: #8A919E;
-      --light-accent: #3B5BFF;
-      --light-accent-glow: rgba(59, 91, 255, 0.15);
-      --light-warning: #D32F2F;
-      --light-warning-glow: rgba(211, 47, 47, 0.18);
-      --light-hairline: rgba(0, 0, 0, 0.08);
-      --light-chip-fill: rgba(0, 0, 0, 0.05);
-      --light-field-fill: #F1F3F7;
-      --light-on-accent: #FFFFFF;
+      /* Linen Cobalt Dark Tokens (Obsidian Graphite) */
+      --paper-dark: #0C0D10;
+      --card-dark: #16181D;
+      --drawer-dark: #121419;
+      --floating-dark: #1E2128;
+      --well-dark: #22252C;
+      --hairline-dark: #2A2E37;
+      --ink-dark: #F5F7FA;
+      --text-dark: #D5D9E2;
+      --secondary-dark: #9BA3B3;
+      --tertiary-dark: #768092;
+      --cobalt-dark: #8BA2FF;
+      --cobalt-fill-dark: #4C62F5;
+      --cobalt-soft-dark: rgba(139, 162, 255, 0.15);
+      --danger-dark: #F87171;
+      --danger-soft-dark: rgba(248, 113, 113, 0.14);
+      --success-dark: #34D399;
+      --success-soft-dark: rgba(52, 211, 153, 0.14);
+      --widget-bg-dark: #171A23;
+      --widget-tray-dark: #11141B;
+      --widget-tray-border-dark: rgba(255, 255, 255, 0.06);
+      --widget-btn-dark: #232734;
+      --masked-dot-dark: #CBD5E1;
 
-      /* Active Default: Dark Mode */
-      --canvas: var(--dark-canvas);
-      --canvas-edge: var(--dark-canvas-edge);
-      --surface: var(--dark-surface);
-      --surface-highlight: var(--dark-surface-highlight);
-      --card-bg: var(--dark-card-bg);
-      --primary-ink: var(--dark-primary-ink);
-      --secondary-ink: var(--dark-secondary-ink);
-      --tertiary-ink: var(--dark-tertiary-ink);
-      --accent: var(--dark-accent);
-      --accent-glow: var(--dark-accent-glow);
-      --warning: var(--dark-warning);
-      --warning-glow: var(--dark-warning-glow);
-      --hairline: var(--dark-hairline);
-      --chip-fill: var(--dark-chip-fill);
-      --field-fill: var(--dark-field-fill);
-      --on-accent: var(--dark-on-accent);
+      /* Active theme (defaults to Light Linen Cobalt) */
+      --paper: var(--paper-light);
+      --card: var(--card-light);
+      --drawer: var(--drawer-light);
+      --floating: var(--floating-light);
+      --well: var(--well-light);
+      --hairline: var(--hairline-light);
+      --ink: var(--ink-light);
+      --text: var(--text-light);
+      --secondary: var(--secondary-light);
+      --tertiary: var(--tertiary-light);
+      --cobalt: var(--cobalt-light);
+      --cobalt-fill: var(--cobalt-fill-light);
+      --cobalt-soft: var(--cobalt-soft-light);
+      --danger: var(--danger-light);
+      --danger-soft: var(--danger-soft-light);
+      --success: var(--success-light);
+      --success-soft: var(--success-soft-light);
+      --widget-bg: var(--widget-bg-light);
+      --widget-tray: var(--widget-tray-light);
+      --widget-tray-border: var(--widget-tray-border-light);
+      --widget-btn: var(--widget-btn-light);
+      --masked-dot: var(--masked-dot-light);
+      --card-shadow: 0 2px 6px rgba(15, 17, 21, 0.045);
+      --pill-shadow: 0 2px 8px rgba(15, 17, 21, 0.07);
 
-      /* Typography */
-      --font-display: 'Space Grotesk', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      /* Fonts */
+      --font-display: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-ui: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", Roboto, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      /* Studio Chrome */
+      --studio-bg: #EAEEF5;
+      --studio-bar: rgba(255, 255, 255, 0.92);
+      --studio-border: #D9DFEC;
     }
 
-    body.theme-light {
-      --canvas: var(--light-canvas);
-      --canvas-edge: var(--light-canvas-edge);
-      --surface: var(--light-surface);
-      --surface-highlight: var(--light-surface-highlight);
-      --card-bg: var(--light-card-bg);
-      --primary-ink: var(--light-primary-ink);
-      --secondary-ink: var(--light-secondary-ink);
-      --tertiary-ink: var(--light-tertiary-ink);
-      --accent: var(--light-accent);
-      --accent-glow: var(--light-accent-glow);
-      --warning: var(--light-warning);
-      --warning-glow: var(--light-warning-glow);
-      --hairline: var(--light-hairline);
-      --chip-fill: var(--light-chip-fill);
-      --field-fill: var(--light-field-fill);
-      --on-accent: var(--light-on-accent);
+    body.theme-dark {
+      --paper: var(--paper-dark);
+      --card: var(--card-dark);
+      --drawer: var(--drawer-dark);
+      --floating: var(--floating-dark);
+      --well: var(--well-dark);
+      --hairline: var(--hairline-dark);
+      --ink: var(--ink-dark);
+      --text: var(--text-dark);
+      --secondary: var(--secondary-dark);
+      --tertiary: var(--tertiary-dark);
+      --cobalt: var(--cobalt-dark);
+      --cobalt-fill: var(--cobalt-fill-dark);
+      --cobalt-soft: var(--cobalt-soft-dark);
+      --danger: var(--danger-dark);
+      --danger-soft: var(--danger-soft-dark);
+      --success: var(--success-dark);
+      --success-soft: var(--success-soft-dark);
+      --widget-bg: var(--widget-bg-dark);
+      --widget-tray: var(--widget-tray-dark);
+      --widget-tray-border: var(--widget-tray-border-dark);
+      --widget-btn: var(--widget-btn-dark);
+      --masked-dot: var(--masked-dot-dark);
+      --card-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+      --pill-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
+      --studio-bg: #08090C;
+      --studio-bar: rgba(18, 20, 26, 0.92);
+      --studio-border: #232733;
     }
 
     * {
@@ -94,32 +131,33 @@
       margin: 0;
       padding: 0;
       -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
     }
 
     body {
-      background-color: #08090C;
-      color: #E2E8F0;
-      font-family: var(--font-body);
+      background: var(--studio-bg);
+      color: var(--ink);
+      font-family: var(--font-ui);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-    /* Top Studio Nav */
+    /* ===================================================== */
+    /* Studio Header Toolbar                                 */
+    /* ===================================================== */
     .studio-header {
       position: sticky;
       top: 0;
       z-index: 100;
-      background: rgba(11, 12, 15, 0.85);
-      backdrop-filter: blur(20px);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 12px 24px;
+      background: var(--studio-bar);
+      border-bottom: 1px solid var(--studio-border);
+      padding: 10px 20px;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 12px;
     }
 
     .studio-brand {
@@ -127,1502 +165,1770 @@
       align-items: center;
       gap: 10px;
     }
-    .brand-badge {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #4D6BFE;
-      box-shadow: 0 0 12px #4D6BFE;
+    .studio-brand-svg {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      flex-shrink: 0;
+      display: block;
     }
     .brand-title {
       font-family: var(--font-display);
       font-weight: 700;
       font-size: 14px;
-      letter-spacing: 1.5px;
-      color: #FFFFFF;
+      letter-spacing: -0.2px;
+      color: var(--ink);
     }
-    .brand-tag {
-      font-size: 11px;
-      padding: 2px 7px;
-      border-radius: 6px;
-      background: rgba(77, 107, 254, 0.15);
-      color: #7B93FF;
-      border: 1px solid rgba(77, 107, 254, 0.25);
+    .brand-version {
       font-family: var(--font-display);
+      font-size: 11px;
       font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--cobalt-soft);
+      color: var(--cobalt);
     }
 
-    /* Tab Switchers */
     .studio-tabs {
       display: flex;
-      background: rgba(255, 255, 255, 0.06);
+      flex-wrap: wrap;
+      gap: 4px;
+      background: var(--well);
       padding: 3px;
       border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--hairline);
     }
     .tab-btn {
       background: transparent;
       border: none;
-      color: #8E95A5;
-      padding: 6px 14px;
+      color: var(--secondary);
+      padding: 6px 12px;
       font-size: 12px;
       font-weight: 500;
       border-radius: 7px;
       cursor: pointer;
-      transition: all 0.2s ease;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 6px;
+      transition: background-color 0.16s ease, color 0.16s ease;
     }
-    .tab-btn:hover {
-      color: #FFFFFF;
-    }
+    .tab-btn:hover { color: var(--ink); }
     .tab-btn.active {
-      background: #4D6BFE;
-      color: #FFFFFF;
-      box-shadow: 0 2px 8px rgba(77, 107, 254, 0.35);
+      background: var(--card);
+      color: var(--cobalt);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
     }
 
-    /* Toolbar Actions */
     .studio-actions {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
     .control-group {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 8px;
+      background: var(--well);
+      border: 1px solid var(--hairline);
+      border-radius: 9px;
       padding: 2px;
+      gap: 2px;
     }
     .control-btn {
       background: transparent;
       border: none;
-      color: #8E95A5;
-      padding: 5px 10px;
+      color: var(--secondary);
+      padding: 5px 9px;
       font-size: 11px;
       font-weight: 500;
       border-radius: 6px;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
     }
-    .control-btn:hover {
-      color: #FFFFFF;
-    }
+    .control-btn:hover { color: var(--ink); }
     .control-btn.active {
-      background: rgba(255, 255, 255, 0.15);
-      color: #FFFFFF;
+      background: var(--card);
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
     }
+    .control-btn.cobalt-active.active {
+      color: var(--cobalt);
+    }
+
     .action-export {
-      background: #4D6BFE;
+      background: var(--cobalt-fill);
       color: #FFFFFF;
       border: none;
-      padding: 6px 16px;
-      border-radius: 8px;
+      padding: 7px 14px;
+      border-radius: 9px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: all 0.2s;
-      box-shadow: 0 2px 10px rgba(77, 107, 254, 0.3);
+      transition: opacity 0.15s ease;
     }
-    .action-export:hover {
-      background: #3B5BFF;
-      transform: translateY(-1px);
-    }
+    .action-export:hover { opacity: 0.92; }
 
-    /* Main Workspace */
+    /* ===================================================== */
+    /* Workspace & Views                                     */
+    /* ===================================================== */
     .workspace {
       flex: 1;
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      padding: 40px 20px 80px;
-      background: radial-gradient(circle at 50% 0%, rgba(77, 107, 254, 0.08) 0%, transparent 60%), #08090C;
-    }
-
-    /* ================================================= */
-    /* View 1: Phone Frame & App UI                      */
-    /* ================================================= */
-    .view-container {
-      display: none;
-      width: 100%;
-      max-width: 1200px;
-      margin: 0 auto;
-    }
-    .view-container.active {
+      padding: 28px 20px 64px;
       display: flex;
       flex-direction: column;
       align-items: center;
+      overflow-x: auto;
     }
-
-    .phone-outer-wrapper {
-      position: relative;
+    .view-container {
+      display: none;
+      width: 100%;
+      max-width: 1260px;
+      flex-direction: column;
+      align-items: center;
+    }
+    .view-container.active {
       display: flex;
-      justify-content: center;
     }
 
+    .sub-toolbar {
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    /* ===================================================== */
+    /* 1:1 Linen Cobalt Phone Replica                        */
+    /* ===================================================== */
+    .phone-capture-pad {
+      padding: 16px;
+      border-radius: 32px;
+    }
     .device-phone {
-      width: 380px;
-      height: 800px;
-      background: var(--canvas);
-      border-radius: 50px;
-      box-shadow:
-        0 0 0 12px #202227,
-        0 0 0 14px #2D3037,
-        0 30px 80px rgba(0, 0, 0, 0.8),
-        0 0 50px var(--accent-glow);
+      width: 372px;
+      height: 750px;
+      background: var(--paper);
+      border-radius: 44px;
+      border: 9px solid #1C1F26;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.22);
       position: relative;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      transition: all 0.3s ease;
-      border: 1px solid var(--hairline);
+    }
+    body.theme-dark .device-phone {
+      border-color: #252832;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
     }
     .device-phone.pure-mode {
-      border-radius: 28px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      border-radius: 26px;
       border: 1px solid var(--hairline);
-    }
-
-    /* Ambient glow at top right */
-    .phone-glow {
-      position: absolute;
-      top: -60px;
-      right: -60px;
-      width: 320px;
-      height: 320px;
-      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
-      pointer-events: none;
-      z-index: 1;
+      box-shadow: var(--card-shadow);
     }
 
     /* Android Status Bar */
     .android-status-bar {
-      height: 38px;
-      padding: 0 24px;
+      height: 40px;
+      padding: 8px 22px 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      font-family: var(--font-display);
       font-size: 12px;
       font-weight: 600;
-      font-family: var(--font-display);
-      color: var(--primary-ink);
-      z-index: 10;
+      color: var(--ink);
+      flex-shrink: 0;
       position: relative;
-    }
-    .status-left {
-      letter-spacing: 0.5px;
+      z-index: 20;
+      background: var(--paper);
     }
     .camera-cutout {
       position: absolute;
       left: 50%;
-      top: 10px;
+      top: 12px;
       transform: translateX(-50%);
-      width: 14px;
-      height: 14px;
-      background: #000000;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
-      box-shadow: 0 0 2px rgba(255, 255, 255, 0.2);
+      background: #0F1115;
     }
+    .device-phone.pure-mode .camera-cutout { display: none; }
     .status-right {
       display: flex;
       align-items: center;
       gap: 6px;
+      font-size: 11px;
     }
 
-    /* App Header */
-    .app-header {
-      padding: 8px 24px 6px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      z-index: 10;
+    /* Collapsing Large Header */
+    .linen-top-header {
+      padding: 12px 18px 8px;
+      background: var(--paper);
+      flex-shrink: 0;
     }
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-    }
-    .app-status-halo {
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: rgba(77, 107, 254, 0.16);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .app-status-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--accent);
-    }
-    .app-title-text {
+    .linen-large-title {
       font-family: var(--font-display);
+      font-size: 29px;
       font-weight: 600;
-      font-size: 11px;
-      letter-spacing: 2.2px;
-      color: var(--primary-ink);
-    }
-    .header-divider {
-      width: 1px;
-      height: 12px;
-      background: var(--hairline);
-    }
-    .header-subtitle {
-      font-size: 11px;
-      letter-spacing: 0.4px;
-      color: var(--secondary-ink);
-    }
-    .settings-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      color: var(--secondary-ink);
-      transition: background 0.15s;
-    }
-    .settings-btn:hover {
-      background: var(--chip-fill);
-      color: var(--primary-ink);
+      line-height: 35px;
+      letter-spacing: -0.5px;
+      color: var(--ink);
     }
 
-    /* App Scroll Body */
-    .app-content {
+    /* Scroll Body inside Phone */
+    .phone-scroll-body {
       flex: 1;
       overflow-y: auto;
-      padding: 14px 24px 32px;
+      padding: 4px 16px 102px;
       display: flex;
       flex-direction: column;
-      z-index: 10;
+      scrollbar-width: none;
     }
+    .phone-scroll-body::-webkit-scrollbar { display: none; }
 
-    /* Preview Section Title */
-    .preview-header-row {
+    .phone-tab-pane { display: none; flex-direction: column; }
+    .phone-tab-pane.active { display: flex; }
+
+    /* Section Header Bar inside App */
+    .section-head-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
+      margin: 6px 2px 10px;
     }
-    .section-label {
-      font-size: 11px;
+    .section-head-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-sub-label {
+      font-size: 13px;
       font-weight: 500;
-      letter-spacing: 0.4px;
-      color: var(--secondary-ink);
+      color: var(--secondary);
     }
-    .size-toggle-chip {
-      background: var(--chip-fill);
+    .size-pill-chip {
+      background: var(--well);
       border: 1px solid var(--hairline);
-      border-radius: 8px;
-      padding: 3px 8px;
+      color: var(--secondary);
+      border-radius: 999px;
+      padding: 2px 9px;
       font-family: var(--font-display);
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 600;
-      letter-spacing: 0.8px;
-      color: var(--accent);
       cursor: pointer;
     }
+    .cobalt-link-btn {
+      background: transparent;
+      border: none;
+      color: var(--cobalt);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
 
-    /* ================================================= */
-    /* Core Widget Component (Shared in App & Matrix)     */
-    /* ================================================= */
-    .glance-widget-card {
-      background: linear-gradient(180deg, var(--surface-highlight) 0%, var(--surface) 100%);
+    /* ===================================================== */
+    /* Authentic Widget Card (WidgetPreviewCard & Glance)    */
+    /* ===================================================== */
+    .widget-card {
+      background: var(--widget-bg);
       border: 1px solid var(--hairline);
-      border-radius: 22px;
-      box-shadow:
-        0 14px 34px rgba(0, 0, 0, 0.45),
-        0 0 20px var(--accent-glow);
-      padding: 14px 16px;
+      border-radius: 20px;
+      padding: 15px 16px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      box-shadow: var(--card-shadow);
       position: relative;
-      overflow: hidden;
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
     }
-    body.theme-light .glance-widget-card {
-      background: linear-gradient(180deg, #FFFFFF 0%, #F7F8FA 100%);
-      box-shadow:
-        0 10px 30px rgba(0, 0, 0, 0.08),
-        0 0 15px var(--accent-glow);
-      border: 1px solid rgba(0, 0, 0, 0.06);
+    body.theme-light .widget-card {
+      border-color: rgba(226, 230, 239, 0.85);
+    }
+    .widget-card.warning-state {
+      border-color: rgba(220, 38, 38, 0.32);
+    }
+    body.theme-dark .widget-card.warning-state {
+      border-color: rgba(248, 113, 113, 0.35);
     }
 
-    .widget-top-bar {
+    .widget-top-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      width: 100%;
+      gap: 8px;
     }
-    .widget-brand-group {
+    .widget-brand-left {
       display: flex;
       align-items: center;
       gap: 7px;
+      min-width: 0;
     }
     .widget-dot {
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 6px var(--accent);
-      transition: all 0.2s;
+      background: var(--cobalt);
+      flex-shrink: 0;
     }
-    .glance-widget-card.warning-state .widget-dot {
-      background: var(--warning);
-      box-shadow: 0 0 6px var(--warning);
+    .widget-card.warning-state .widget-dot {
+      background: var(--danger);
+      box-shadow: 0 0 0 3px var(--danger-soft);
     }
-    .widget-brand-name {
+    .widget-brand-txt {
       font-family: var(--font-display);
+      font-size: 10.5px;
       font-weight: 600;
-      font-size: 10px;
-      letter-spacing: 1.8px;
-      color: var(--secondary-ink);
+      letter-spacing: 1.5px;
+      color: var(--secondary);
     }
-    .widget-status-badge {
-      font-family: var(--font-display);
-      font-weight: 600;
-      font-size: 8px;
-      letter-spacing: 0.6px;
-      padding: 1px 4px;
-      border-radius: 4px;
-      margin-left: 6px;
+    .widget-badge {
       display: none;
+      font-family: var(--font-display);
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--danger-soft);
+      color: var(--danger);
     }
-    .glance-widget-card.warning-state .widget-status-badge {
-      display: inline-block;
-      color: var(--warning);
-      background: var(--warning-glow);
+    .widget-card.warning-state .widget-badge {
+      display: inline-flex;
+      align-items: center;
     }
+    .widget-sample-badge {
+      display: none;
+      font-family: var(--font-display);
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--well);
+      color: var(--secondary);
+    }
+    .widget-card.unconfig-state .widget-sample-badge {
+      display: inline-flex;
+      align-items: center;
+    }
+
     .widget-top-right {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+      flex-shrink: 0;
     }
-    .widget-time {
+    .widget-time-inline {
       font-family: var(--font-display);
+      font-size: 10.5px;
       font-weight: 500;
-      font-size: 9px;
-      color: var(--tertiary-ink);
-      font-feature-settings: "tnum";
+      color: var(--tertiary);
+      font-variant-numeric: tabular-nums;
     }
     .widget-refresh-btn {
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
-      background: var(--chip-fill);
-      border: 1px solid var(--hairline);
-      display: flex;
+      background: var(--widget-btn);
+      color: var(--cobalt);
+      border: none;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      color: var(--secondary-ink);
-      transition: all 0.2s;
-    }
-    .widget-refresh-btn:hover {
-      color: var(--primary-ink);
-      transform: rotate(45deg);
     }
 
-    /* Hero Balance Display */
-    .widget-hero-balance {
+    /* Hero Figure Row (Zero vertical shift between plain & masked dots) */
+    .widget-hero-box {
+      height: 44px;
       display: flex;
-      align-items: baseline;
-      font-family: var(--font-display);
-      letter-spacing: -0.03em;
-      margin: 8px 0;
+      align-items: center;
+      margin: 10px 0 4px;
+      cursor: pointer;
       user-select: none;
     }
-    .currency-symbol {
-      font-weight: 700;
-      opacity: 0.67;
-      color: var(--primary-ink);
-      margin-right: 2px;
-    }
-    .balance-integer {
-      font-weight: 700;
-      color: var(--primary-ink);
-    }
-    .balance-decimal {
-      font-weight: 700;
-      opacity: 0.67;
-      color: var(--primary-ink);
-    }
-
-    /* Widget Footer Details (2x2 & Tall) */
-    .widget-footer-line {
-      width: 100%;
-      height: 1px;
-      background: var(--hairline);
-      margin-bottom: 8px;
-    }
-    .widget-details-row {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      width: 100%;
-    }
-    .widget-detail-col {
-      display: flex;
-      flex-direction: column;
-    }
-    .widget-detail-col.align-end {
-      align-items: flex-end;
-    }
-    .detail-tag {
+    .widget-hero-row {
+      display: inline-flex;
+      align-items: baseline;
       font-family: var(--font-display);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .hero-sym {
+      font-size: 17px;
+      font-weight: 500;
+      color: var(--secondary);
+      margin-right: 3px;
+    }
+    .hero-int {
+      font-size: 38px;
       font-weight: 600;
-      font-size: 7px;
-      letter-spacing: 1.2px;
-      color: var(--tertiary-ink);
+      color: var(--ink);
     }
-    .detail-val {
-      font-family: var(--font-display);
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--secondary-ink);
-      font-feature-settings: "tnum";
+    .hero-dec {
+      font-size: 19px;
+      font-weight: 500;
+      color: var(--secondary);
     }
-
-    /* Dynamic Sizing in App Preview */
-    .app-preview-box {
-      width: 100%;
-      transition: height 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    .widget-card.warning-state .hero-int { color: var(--danger); }
+    .widget-card.warning-state .hero-sym,
+    .widget-card.warning-state .hero-dec {
+      color: var(--danger);
+      opacity: 0.72;
     }
-    .app-preview-box.size-2x2 .glance-widget-card {
-      height: 186px;
-    }
-    .app-preview-box.size-2x2 .currency-symbol { font-size: 24px; }
-    .app-preview-box.size-2x2 .balance-integer { font-size: 40px; }
-    .app-preview-box.size-2x2 .balance-decimal { font-size: 28px; }
-
-    .app-preview-box.size-2x1 .glance-widget-card {
-      height: 118px;
-      padding: 10px 16px;
-    }
-    .app-preview-box.size-2x1 .currency-symbol { font-size: 20px; }
-    .app-preview-box.size-2x1 .balance-integer { font-size: 30px; }
-    .app-preview-box.size-2x1 .balance-decimal { font-size: 22px; }
-    .app-preview-box.size-2x1 .widget-footer-line,
-    .app-preview-box.size-2x1 .widget-details-row {
-      display: none;
+    .widget-card.unconfig-state .hero-int,
+    .widget-card.unconfig-state .hero-sym,
+    .widget-card.unconfig-state .hero-dec {
+      color: var(--secondary);
+      opacity: 0.58;
     }
 
-    /* Meta text */
-    .preview-meta-text {
-      font-size: 11px;
-      color: var(--tertiary-ink);
-      margin-top: 14px;
-      line-height: 16px;
+    /* Geometric dots matching BalanceTypographyRenderer */
+    .masked-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 4.5px;
+      margin-left: 2px;
+      align-self: center;
+    }
+    .masked-dot-lg {
+      width: 7.5px;
+      height: 7.5px;
+      border-radius: 50%;
+      background: var(--masked-dot);
+      display: inline-block;
+    }
+    .masked-dots-sm {
+      display: inline-flex;
+      align-items: center;
+      gap: 2.5px;
+      margin-left: 2px;
+    }
+    .masked-dot-sm {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--masked-dot);
+      display: inline-block;
     }
 
-    /* Horizontal Divider */
-    .app-divider {
-      width: 100%;
-      height: 1px;
-      background: var(--hairline);
-      margin: 24px 0 20px;
-    }
-
-    /* API Key Section */
-    .key-section-header {
+    .widget-avail-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       margin-bottom: 12px;
+      cursor: pointer;
     }
-    .key-section-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--primary-ink);
+    .avail-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--secondary);
     }
-    .key-status-indicator {
+    .avail-updated {
+      font-size: 11px;
+      color: var(--tertiary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Recessed Dual Tray */
+    .widget-tray {
+      background: var(--widget-tray);
+      border: 1px solid var(--widget-tray-border);
+      border-radius: 12px;
+      padding: 9px 12px;
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 11px;
-      color: var(--tertiary-ink);
     }
-    .key-status-dot {
+    .tray-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .tray-divider {
+      width: 1px;
+      height: 28px;
+      background: var(--hairline);
+      margin: 0 10px;
+      flex-shrink: 0;
+    }
+    .tray-label {
+      font-size: 11px;
+      color: var(--secondary);
+    }
+    .tray-value {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: baseline;
+      min-height: 20px;
+    }
+    .tray-val-sym {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--secondary);
+      margin-right: 1px;
+    }
+
+    /* Compact 2x1 morph in companion app */
+    .app-preview-wrap.is-2x1 .widget-card {
+      padding: 12px 15px;
+    }
+    .app-preview-wrap.is-2x1 .widget-hero-box {
+      height: 36px;
+      margin: 8px 0 2px;
+    }
+    .app-preview-wrap.is-2x1 .hero-int { font-size: 31px; }
+    .app-preview-wrap.is-2x1 .hero-dec { font-size: 16px; }
+    .app-preview-wrap.is-2x1 .hero-sym { font-size: 15px; }
+    .app-preview-wrap.is-2x1 .widget-avail-row,
+    .app-preview-wrap.is-2x1 .widget-tray {
+      display: none;
+    }
+
+    /* Grouped Cards inside Companion App */
+    .linen-caption {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--secondary);
+      margin: 18px 4px 8px;
+    }
+    .linen-caption-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 18px 4px 8px;
+    }
+    .linen-group-card {
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .linen-row {
+      min-height: 52px;
+      padding: 11px 15px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .linen-inset-divider {
+      height: 1px;
+      background: var(--hairline);
+      margin-left: 47px;
+      opacity: 0.72;
+    }
+    .row-icon-slot {
+      width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--secondary);
+      flex-shrink: 0;
+    }
+    .row-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .row-title {
+      font-size: 15px;
+      font-weight: 400;
+      color: var(--ink);
+    }
+    .row-title.danger-txt {
+      color: var(--danger);
+      font-weight: 500;
+    }
+    .row-sub {
+      font-size: 12.5px;
+      color: var(--tertiary);
+      font-family: var(--font-display);
+    }
+    .row-mono {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--ink);
+    }
+    .status-pill-emerald {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      background: var(--success-soft);
+      color: var(--success);
+    }
+    .status-pill-dot {
       width: 5px;
       height: 5px;
       border-radius: 50%;
-      background: var(--accent);
+      background: currentColor;
+    }
+    .row-capsule-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--well);
+      color: var(--secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+    .row-capsule-pill.soft-cobalt {
+      background: var(--cobalt-soft);
+      color: var(--cobalt);
+    }
+    .row-plain-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 13px;
+      color: var(--tertiary);
     }
 
-    .key-box-card {
-      width: 100%;
-      height: 54px;
-      background: var(--field-fill);
+    /* Compact Linen Switch (44x26 matching LinenCompactSwitch) */
+    .linen-switch {
+      width: 44px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--well);
       border: 1px solid var(--hairline);
-      border-radius: 16px;
-      padding: 0 8px 0 16px;
+      padding: 2px;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .linen-switch.on {
+      background: var(--cobalt-fill);
+      border-color: var(--cobalt-fill);
+    }
+    .linen-switch-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 1px 2px rgba(15, 17, 21, 0.14);
+      transform: translateX(0);
+      transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    body.theme-dark .linen-switch:not(.on) .linen-switch-thumb {
+      background: var(--secondary);
+      box-shadow: none;
+    }
+    .linen-switch.on .linen-switch-thumb {
+      transform: translateX(18px);
+      background: #FFFFFF;
+    }
+
+    /* Expandable accordion content inside Settings */
+    .accordion-body {
+      display: none;
+      padding: 0 14px 12px;
+    }
+    .accordion-body.open {
+      display: block;
+    }
+    .seg-well {
+      background: var(--well);
+      border: 1px solid var(--hairline);
+      border-radius: 999px;
+      padding: 3px;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
+      gap: 2px;
     }
-    .key-box-left {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-    }
-    .masked-key-text {
-      font-family: var(--font-mono);
-      font-size: 13px;
-      color: var(--secondary-ink);
-      letter-spacing: 0.3px;
-    }
-    .key-change-btn {
-      padding: 8px 12px;
-      border-radius: 10px;
+    .seg-item {
+      flex: 1;
+      height: 30px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--secondary);
       font-size: 12px;
       font-weight: 500;
-      color: var(--accent);
-      background: transparent;
-      border: none;
       cursor: pointer;
+    }
+    .seg-item.active {
+      background: var(--card);
+      color: var(--ink);
+      font-weight: 600;
+      border: 1px solid var(--hairline);
     }
 
-    /* Action Buttons */
-    .action-buttons-row {
+    /* Bottom Floating Pill Navigation (200x52 matching LinenFloatingTabBar) */
+    .floating-bottom-overlay {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 20px 16px 10px;
+      background: linear-gradient(180deg, rgba(242, 244, 248, 0) 0%, var(--paper) 45%, var(--paper) 100%);
       display: flex;
+      flex-direction: column;
+      align-items: center;
       gap: 10px;
-      margin-top: 20px;
+      z-index: 30;
+      pointer-events: none;
     }
-    .btn-primary-action {
-      flex: 1;
-      height: 48px;
-      background: var(--accent);
-      color: var(--on-accent);
+    body.theme-dark .floating-bottom-overlay {
+      background: linear-gradient(180deg, rgba(12, 13, 16, 0) 0%, var(--paper) 45%, var(--paper) 100%);
+    }
+    .floating-pill-bar {
+      pointer-events: auto;
+      width: 200px;
+      height: 52px;
+      border-radius: 999px;
+      background: var(--floating);
+      border: 1px solid var(--hairline);
+      box-shadow: var(--pill-shadow);
+      padding: 5px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    body.theme-dark .floating-pill-bar {
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+    .pill-tab-btn {
       border: none;
-      border-radius: 14px;
-      font-size: 13px;
-      font-weight: 600;
+      background: transparent;
+      border-radius: 999px;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      cursor: pointer;
-      box-shadow: 0 4px 14px var(--accent-glow);
-    }
-    .btn-secondary-action {
-      flex: 1;
-      height: 48px;
-      background: var(--chip-fill);
-      border: 1px solid var(--hairline);
-      color: var(--primary-ink);
-      border-radius: 14px;
-      font-size: 13px;
+      gap: 2px;
+      color: var(--secondary);
+      font-size: 10.5px;
       font-weight: 500;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
-
-    /* Android Gesture Bar */
-    .android-nav-bar {
-      height: 24px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-top: auto;
+    .pill-tab-btn.active {
+      background: var(--cobalt-soft);
+      color: var(--cobalt);
+      font-weight: 600;
     }
-    .nav-pill {
-      width: 90px;
+    .gesture-bar {
+      width: 108px;
       height: 4px;
-      background: var(--tertiary-ink);
-      opacity: 0.4;
       border-radius: 2px;
+      background: var(--tertiary);
+      opacity: 0.45;
     }
 
-    /* ================================================= */
-    /* View 2: Widgets Grid Matrix (宣传桌面矩阵)         */
-    /* ================================================= */
+    /* ===================================================== */
+    /* View 2: Widgets Matrix + Quick Settings Tile          */
+    /* ===================================================== */
     .matrix-board {
-      width: 100%;
-      background: rgba(18, 19, 22, 0.6);
-      backdrop-filter: blur(30px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 36px;
-      padding: 40px;
-      box-shadow: 0 30px 100px rgba(0, 0, 0, 0.7);
+      width: 1120px;
+      background: var(--paper);
+      border: 1px solid var(--hairline);
+      border-radius: 28px;
+      padding: 36px;
+      box-shadow: var(--card-shadow);
     }
-    body.theme-light .matrix-board {
-      background: rgba(255, 255, 255, 0.8);
-      border: 1px solid rgba(0, 0, 0, 0.08);
-      box-shadow: 0 30px 100px rgba(0, 0, 0, 0.1);
-    }
-
-    .matrix-header {
-      text-align: center;
-      margin-bottom: 36px;
+    .matrix-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 28px;
+      gap: 20px;
     }
     .matrix-title {
       font-family: var(--font-display);
-      font-size: 28px;
+      font-size: 26px;
       font-weight: 700;
-      letter-spacing: -0.5px;
-      color: var(--primary-ink);
-      margin-bottom: 8px;
+      letter-spacing: -0.4px;
+      color: var(--ink);
     }
-    .matrix-subtitle {
-      font-size: 14px;
-      color: var(--secondary-ink);
+    .matrix-sub {
+      font-size: 13.5px;
+      color: var(--secondary);
+      margin-top: 4px;
     }
-
     .matrix-grid {
       display: grid;
       grid-template-columns: repeat(12, 1fr);
-      gap: 24px;
-      align-items: start;
+      gap: 20px;
+      align-items: stretch;
     }
-
-    .grid-cell-label {
-      font-family: var(--font-display);
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--tertiary-ink);
-      letter-spacing: 1px;
-      margin-bottom: 10px;
+    .m-col-4 { grid-column: span 4; display: flex; flex-direction: column; }
+    .m-label {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--secondary);
+      margin-bottom: 8px;
     }
-    .badge-resolution {
-      font-size: 10px;
-      padding: 1px 6px;
-      border-radius: 4px;
-      background: var(--chip-fill);
-      color: var(--accent);
-    }
-
-    /* 2x1 Compact (col-span 4) */
-    .cell-2x1 {
-      grid-column: span 4;
-    }
-    .cell-2x1 .glance-widget-card {
-      height: 106px;
-      padding: 8px 14px;
-    }
-    .cell-2x1 .currency-symbol { font-size: 18px; }
-    .cell-2x1 .balance-integer { font-size: 28px; }
-    .cell-2x1 .balance-decimal { font-size: 20px; }
-    .cell-2x1 .widget-footer-line,
-    .cell-2x1 .widget-details-row { display: none; }
-
-    /* 3x1 Standard (col-span 4) */
-    .cell-3x1 {
-      grid-column: span 4;
-    }
-    .cell-3x1 .glance-widget-card {
-      height: 106px;
-      padding: 8px 16px;
-    }
-    .cell-3x1 .currency-symbol { font-size: 20px; }
-    .cell-3x1 .balance-integer { font-size: 32px; }
-    .cell-3x1 .balance-decimal { font-size: 22px; }
-    .cell-3x1 .widget-footer-line,
-    .cell-3x1 .widget-details-row { display: none; }
-
-    /* 4x1 Ultra Wide (col-span 4) */
-    .cell-4x1 {
-      grid-column: span 4;
-    }
-    .cell-4x1 .glance-widget-card {
-      height: 106px;
-      padding: 8px 16px;
-    }
-    .cell-4x1 .currency-symbol { font-size: 22px; }
-    .cell-4x1 .balance-integer { font-size: 34px; }
-    .cell-4x1 .balance-decimal { font-size: 24px; }
-    .cell-4x1 .widget-footer-line,
-    .cell-4x1 .widget-details-row { display: none; }
-    .cell-4x1 .inline-summary {
-      font-size: 9px;
-      color: var(--tertiary-ink);
+    .m-tag {
       font-family: var(--font-display);
-      margin-right: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--cobalt);
+      background: var(--cobalt-soft);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .m-tag.warn {
+      color: var(--danger);
+      background: var(--danger-soft);
     }
 
-    /* 2x2 Square (col-span 4) */
-    .cell-2x2 {
-      grid-column: span 4;
+    .compact-strip {
+      padding: 11px 14px;
+      min-height: 92px;
     }
-    .cell-2x2 .glance-widget-card {
-      height: 186px;
+    .compact-strip .widget-hero-box {
+      height: 36px;
+      margin: 6px 0 0;
     }
-    .cell-2x2 .currency-symbol { font-size: 24px; }
-    .cell-2x2 .balance-integer { font-size: 40px; }
-    .cell-2x2 .balance-decimal { font-size: 28px; }
+    .compact-strip .hero-int { font-size: 28px; }
+    .compact-strip .hero-dec { font-size: 15px; }
+    .compact-strip .hero-sym { font-size: 14px; }
 
-    /* 2x4 Tall Magazine (col-span 4) */
-    .cell-2x4 {
-      grid-column: span 4;
+    /* Quick Settings Tile Preview */
+    .qs-tile-card {
+      background: var(--cobalt-fill);
+      color: #FFFFFF;
+      border-radius: 22px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 76px;
     }
-    .cell-2x4 .glance-widget-card {
-      height: 380px;
-      padding: 16px;
+    .qs-tile-card.inactive-style {
+      background: var(--well);
+      color: var(--ink);
+      border: 1px solid var(--hairline);
     }
-    .cell-2x4 .tall-label {
-      font-family: var(--font-display);
-      font-weight: 700;
-      font-size: 9px;
-      letter-spacing: 1.2px;
-      color: var(--tertiary-ink);
-      margin-top: 14px;
+    .qs-tile-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
-    .cell-2x4 .currency-symbol { font-size: 26px; }
-    .cell-2x4 .balance-integer { font-size: 46px; }
-    .cell-2x4 .balance-decimal { font-size: 32px; }
-    .cell-2x4 .stacked-detail {
-      margin-top: 12px;
-    }
-    .cell-2x4 .stacked-detail .detail-val {
+    .qs-tile-label {
       font-size: 14px;
-      margin-top: 2px;
+      font-weight: 600;
+    }
+    .qs-tile-sub {
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      opacity: 0.88;
+      font-variant-numeric: tabular-nums;
     }
 
-    /* Warning State 2x2 (col-span 4) */
-    .cell-warning {
-      grid-column: span 4;
-    }
-    .cell-warning .glance-widget-card {
-      height: 186px;
-      border: 1px solid rgba(255, 82, 82, 0.25);
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), 0 0 20px var(--warning-glow);
-    }
-    .cell-warning .currency-symbol { font-size: 24px; }
-    .cell-warning .balance-integer { font-size: 40px; }
-    .cell-warning .balance-decimal { font-size: 28px; }
-
-    /* ================================================= */
-    /* View 3: Hero Poster (社交媒体/README 宽幅海报)       */
-    /* ================================================= */
-    .hero-poster-canvas {
-      width: 1000px;
-      height: 560px;
-      border-radius: 36px;
-      background: linear-gradient(135deg, #0E1015 0%, #151821 100%);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+    /* ===================================================== */
+    /* View 3: X 16:9 Hero Launch Poster (1200 x 675)        */
+    /* ===================================================== */
+    .x-canvas {
+      width: 1200px;
+      height: 675px;
+      background: var(--paper);
+      border: 1px solid var(--hairline);
+      border-radius: 28px;
+      padding: 54px 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 48px;
       position: relative;
       overflow: hidden;
-      display: flex;
-      padding: 60px;
-      box-shadow: 0 40px 120px rgba(0, 0, 0, 0.8);
     }
-    body.theme-light .hero-poster-canvas {
-      background: linear-gradient(135deg, #FFFFFF 0%, #EFF2F7 100%);
-      border: 1px solid rgba(0, 0, 0, 0.08);
-      box-shadow: 0 40px 120px rgba(0, 0, 0, 0.15);
-    }
-
-    .poster-left {
-      flex: 1.2;
+    .x-left {
+      flex: 1.08;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      z-index: 10;
+      z-index: 2;
     }
-    .poster-pill {
+    .x-app-lockup {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      background: rgba(77, 107, 254, 0.12);
-      border: 1px solid rgba(77, 107, 254, 0.3);
-      border-radius: 30px;
-      width: fit-content;
-      margin-bottom: 20px;
+      gap: 14px;
+      margin-bottom: 24px;
     }
-    .poster-pill span {
-      font-size: 11px;
+    .x-app-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 15px;
+      display: block;
+    }
+    .x-app-name {
+      font-family: var(--font-display);
+      font-size: 16px;
       font-weight: 600;
-      letter-spacing: 1.2px;
-      color: #7B93FF;
+      color: var(--ink);
+    }
+    .x-app-meta {
+      font-size: 13px;
+      color: var(--secondary);
+      margin-top: 2px;
+    }
+    .x-headline {
       font-family: var(--font-display);
-    }
-    .poster-headline {
-      font-size: 46px;
-      font-weight: 800;
-      letter-spacing: -1.2px;
-      line-height: 1.15;
-      font-family: var(--font-display);
-      color: var(--primary-ink);
-      margin-bottom: 16px;
-    }
-    .poster-headline span {
-      background: linear-gradient(90deg, #4D6BFE 0%, #8BA3FF 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .poster-desc {
-      font-size: 16px;
-      line-height: 24px;
-      color: var(--secondary-ink);
-      max-width: 440px;
-      margin-bottom: 30px;
-    }
-    .poster-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .poster-feature-tag {
-      padding: 6px 12px;
-      border-radius: 8px;
-      background: var(--chip-fill);
-      border: 1px solid var(--hairline);
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--secondary-ink);
-    }
-
-    .poster-right {
-      flex: 1;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .poster-card-float {
-      width: 290px;
-      transform: rotate(-6deg) scale(1.08);
-      position: absolute;
-      z-index: 5;
-      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.7), 0 0 40px var(--accent-glow);
-    }
-    .poster-card-mini {
-      width: 240px;
-      transform: rotate(8deg) translateY(120px) translateX(60px);
-      position: absolute;
-      z-index: 3;
-      opacity: 0.85;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
-    }
-
-    /* Modal Sheet for Settings */
-    .sheet-backdrop {
-      position: absolute;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.6);
-      backdrop-filter: blur(4px);
-      z-index: 50;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.3s ease;
-    }
-    .sheet-backdrop.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-    .modal-sheet {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: var(--surface);
-      border-top-left-radius: 28px;
-      border-top-right-radius: 28px;
-      border-top: 1px solid var(--hairline);
-      padding: 12px 24px 32px;
-      transform: translateY(100%);
-      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-      z-index: 60;
-      max-height: 82%;
-      overflow-y: auto;
-    }
-    .sheet-backdrop.open .modal-sheet {
-      transform: translateY(0);
-    }
-    .sheet-handle {
-      width: 36px;
-      height: 4px;
-      border-radius: 2px;
-      background: var(--hairline);
-      margin: 0 auto 16px;
-    }
-    .sheet-title {
-      font-size: 16px;
+      font-size: 48px;
       font-weight: 700;
-      color: var(--primary-ink);
-      margin-bottom: 20px;
+      line-height: 1.12;
+      letter-spacing: -1.1px;
+      color: var(--ink);
+      margin-bottom: 18px;
     }
-    .sheet-section-title {
-      font-size: 12px;
+    .x-lead {
+      font-size: 17px;
+      line-height: 26px;
+      color: var(--text);
+      max-width: 510px;
+      margin-bottom: 28px;
+    }
+    .x-spec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+      max-width: 500px;
+    }
+    .x-spec-item {
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+    .x-spec-k {
+      font-family: var(--font-display);
+      font-size: 14px;
       font-weight: 600;
-      color: var(--tertiary-ink);
-      margin: 16px 0 8px;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
+      color: var(--cobalt);
     }
-    .sheet-chips {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .sheet-chip {
-      padding: 6px 12px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 500;
-      background: var(--field-fill);
-      border: 1px solid var(--hairline);
-      color: var(--secondary-ink);
-      cursor: pointer;
-    }
-    .sheet-chip.active {
-      background: var(--accent);
-      color: var(--on-accent);
-      border-color: var(--accent);
-    }
-    .author-card {
-      margin-top: 24px;
-      padding: 14px;
-      border-radius: 14px;
-      background: var(--field-fill);
-      border: 1px solid var(--hairline);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+    .x-spec-v {
+      font-size: 12.5px;
+      color: var(--secondary);
+      margin-top: 2px;
     }
 
-    /* Helper SVG Icon Styling */
+    .x-right {
+      flex: 0.92;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      z-index: 2;
+    }
+    .x-right-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    /* ===================================================== */
+    /* View 4: X 16:9 Dual App & Widget Showcase (1200x675)  */
+    /* ===================================================== */
+    .dual-canvas {
+      width: 1200px;
+      height: 675px;
+      background: var(--paper);
+      border: 1px solid var(--hairline);
+      border-radius: 28px;
+      padding: 40px 52px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 44px;
+      align-items: center;
+      overflow: hidden;
+    }
+    .mini-phone {
+      width: 340px;
+      height: 595px;
+      background: var(--paper);
+      border-radius: 34px;
+      border: 2px solid var(--hairline);
+      box-shadow: var(--card-shadow);
+      padding: 18px 16px 80px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .dual-right {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .dual-title {
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.6px;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+    .dual-sub {
+      font-size: 15px;
+      line-height: 23px;
+      color: var(--secondary);
+    }
+    .dual-widgets-pair {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+      align-items: start;
+    }
+
     .icon-svg {
       display: inline-block;
       vertical-align: middle;
       fill: none;
       stroke: currentColor;
+      flex-shrink: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    body.is-exporting .widget-card,
+    body.is-exporting .floating-pill-bar {
+      box-shadow: none !important;
     }
   </style>
 </head>
-<body class="theme-dark">
+<body class="theme-light">
 
   <!-- ===================================================== -->
-  <!-- Top Global Studio Navigation Bar                     -->
+  <!-- Studio Header Bar                                     -->
   <!-- ===================================================== -->
   <header class="studio-header">
     <div class="studio-brand">
-      <div class="brand-badge"></div>
-      <div class="brand-title">DEEPSEEK WIDGET STUDIO</div>
-      <div class="brand-tag">v1.3.5</div>
+      <svg class="studio-brand-svg" width="28" height="28"><use href="#app-icon-symbol" /></svg>
+      <div class="brand-title">DeepSeek Balance Studio</div>
+      <div class="brand-version">v1.6.2</div>
     </div>
 
-    <!-- Mode Tabs -->
     <div class="studio-tabs">
-      <button class="tab-btn active" onclick="switchView('app')">
-        <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
-        伴侣应用 (App View)
-      </button>
-      <button class="tab-btn" onclick="switchView('matrix')">
-        <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        桌面小组件矩阵 (Widgets Grid)
-      </button>
-      <button class="tab-btn" onclick="switchView('poster')">
-        <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
-        社交宣传海报 (Hero Poster)
-      </button>
+      <button class="tab-btn active" onclick="switchView('app')" id="tab-view-app">伴侣应用</button>
+      <button class="tab-btn" onclick="switchView('matrix')" id="tab-view-matrix">小组件矩阵</button>
+      <button class="tab-btn" onclick="switchView('poster')" id="tab-view-poster">X 16:9 首发海报</button>
+      <button class="tab-btn" onclick="switchView('dual')" id="tab-view-dual">X 16:9 双屏对比</button>
     </div>
 
-    <!-- Live Studio Controls -->
     <div class="studio-actions">
-      <!-- Dark / Light Toggle -->
-      <div class="control-group">
-        <button class="control-btn active" id="btn-dark" onclick="setTheme('dark')">🌙 暗夜</button>
-        <button class="control-btn" id="btn-light" onclick="setTheme('light')">☀️ 日间</button>
+      <div class="control-group" title="Theme">
+        <button class="control-btn cobalt-active active" id="btn-light" onclick="setTheme('light')">浅色 Linen</button>
+        <button class="control-btn cobalt-active" id="btn-dark" onclick="setTheme('dark')">暗夜 Obsidian</button>
       </div>
 
-      <!-- State Toggle -->
-      <div class="control-group">
-        <button class="control-btn active" id="btn-normal" onclick="setBalanceState('normal')">充足</button>
-        <button class="control-btn" id="btn-low" onclick="setBalanceState('low')">低额预警</button>
-        <button class="control-btn" id="btn-unconfig" onclick="setBalanceState('unconfigured')">未配置</button>
+      <div class="control-group" title="Copy Language">
+        <button class="control-btn cobalt-active active" id="btn-lang-zh" onclick="setLang('zh')">中文</button>
+        <button class="control-btn cobalt-active" id="btn-lang-en" onclick="setLang('en')">English</button>
       </div>
 
-      <!-- Currency Switch -->
-      <div class="control-group">
-        <button class="control-btn active" id="btn-cny" onclick="setCurrency('¥', 'CNY')">¥</button>
-        <button class="control-btn" id="btn-usd" onclick="setCurrency('$', 'USD')">$</button>
-        <button class="control-btn" id="btn-eur" onclick="setCurrency('€', 'EUR')">€</button>
+      <div class="control-group" title="Balance State">
+        <button class="control-btn active" id="btn-state-normal" onclick="setBalanceState('normal')">正常</button>
+        <button class="control-btn" id="btn-state-low" onclick="setBalanceState('low')">低余额</button>
+        <button class="control-btn" id="btn-state-unconfig" onclick="setBalanceState('unconfigured')">未配置</button>
       </div>
 
-      <!-- High-res Export -->
+      <div class="control-group" title="Privacy Mask">
+        <button class="control-btn" id="btn-mask" onclick="toggleMaskMode()">🙈 脱敏 ••••</button>
+      </div>
+
+      <div class="control-group" title="Currency">
+        <button class="control-btn active" id="btn-cny" onclick="setCurrency('¥', 'CNY')">¥ CNY</button>
+        <button class="control-btn" id="btn-usd" onclick="setCurrency('$', 'USD')">$ USD</button>
+      </div>
+
       <button class="action-export" onclick="exportCurrentView()">
-        <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        导出超清宣传图
+        <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+        <span data-i18n="exportBtn">导出高清 PNG</span>
       </button>
     </div>
   </header>
 
   <!-- ===================================================== -->
-  <!-- Main Studio Workspace                                -->
+  <!-- Main Workspace                                        -->
   <!-- ===================================================== -->
   <main class="workspace">
 
-    <!-- VIEW 1: Phone Frame & App View -->
+    <!-- VIEW 1: Companion App 1:1 Replica (Balance + Settings) -->
     <div class="view-container active" id="view-app">
-      <div style="margin-bottom: 20px; display: flex; gap: 10px;">
-        <button class="control-btn active" id="btn-frame-on" onclick="togglePhoneFrame(true)">带手机外框</button>
-        <button class="control-btn" id="btn-frame-off" onclick="togglePhoneFrame(false)">纯界面卡片</button>
-        <button class="control-btn" onclick="toggleSettingsSheet(true)">打开设置抽屉 (Settings Sheet)</button>
+      <div class="sub-toolbar">
+        <div class="control-group">
+          <button class="control-btn active" id="btn-frame-on" onclick="togglePhoneFrame(true)">手机边框</button>
+          <button class="control-btn" id="btn-frame-off" onclick="togglePhoneFrame(false)">纯页面卡</button>
+        </div>
+        <div class="control-group">
+          <button class="control-btn active" id="btn-subtab-balance" onclick="switchPhoneTab(0)">余额页</button>
+          <button class="control-btn" id="btn-subtab-settings" onclick="switchPhoneTab(1)">设置页</button>
+        </div>
       </div>
 
-      <div class="phone-outer-wrapper" id="capture-app-target">
+      <div class="phone-capture-pad" id="capture-app-target">
         <div class="device-phone" id="phone-container">
-          <div class="phone-glow"></div>
-
-          <!-- Android 17 Status Bar -->
           <div class="android-status-bar">
-            <span class="status-left" id="live-status-time">12:00</span>
+            <span id="live-status-time">17:40</span>
             <div class="camera-cutout"></div>
             <div class="status-right">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61L12 22l7.03-4.39C20.26 16.07 21 14.12 21 12c0-4.97-4.03-9-9-9z" opacity="0.3"/><path d="M12 7c-2.76 0-5 2.24-5 5 0 1.25.46 2.4 1.22 3.3L12 18l3.78-2.7c.76-.9 1.22-2.05 1.22-3.3 0-2.76-2.24-5-5-5z"/></svg>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4C7.31 4 3.07 5.9 0 8.98L12 21 24 8.98C20.93 5.9 16.69 4 12 4z"/></svg>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="7" width="18" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="9" width="11" height="7" fill="currentColor"/><path d="M21 10h1v4h-1z"/></svg>
+              <span>5G</span>
+              <span>Wi-Fi</span>
+              <span>100%</span>
             </div>
           </div>
 
-          <!-- App Header -->
-          <div class="app-header">
-            <div class="header-left">
-              <div class="app-status-halo">
-                <div class="app-status-dot" id="app-halo-dot"></div>
+          <div class="linen-top-header">
+            <div class="linen-large-title" id="phone-top-title">余额</div>
+          </div>
+
+          <div class="phone-scroll-body">
+            <!-- TAB 0: BALANCE -->
+            <div class="phone-tab-pane active" id="phone-pane-balance">
+              <div class="section-head-row">
+                <div class="section-head-left">
+                  <span class="section-sub-label" data-i18n="overviewTitle">余额概览</span>
+                  <button class="size-pill-chip" id="preview-size-badge" onclick="toggleAppPreviewSize()">2 × 2</button>
+                </div>
+                <button class="cobalt-link-btn" onclick="alert(currentLang==='zh'?'已请求将小组件添加至桌面':'Requested to pin widget to home screen')">
+                  <span>+</span>
+                  <span data-i18n="addWidget">添加到桌面</span>
+                </button>
               </div>
-              <div class="app-title-text">DEEPSEEK</div>
-              <div class="header-divider"></div>
-              <div class="header-subtitle">余额监控</div>
-            </div>
-            <button class="settings-btn" onclick="toggleSettingsSheet(true)" title="设置">
-              <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" stroke-width="2">
-                <line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="var(--canvas)"/>
-                <line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="var(--canvas)"/>
-                <line x1="4" y1="18" x2="20" y2="18"/><circle cx="8" cy="18" r="2" fill="var(--canvas)"/>
-              </svg>
-            </button>
-          </div>
 
-          <!-- Scroll Body -->
-          <div class="app-content">
-            <!-- Widget Preview Switcher -->
-            <div class="preview-header-row">
-              <span class="section-label">小组件预览</span>
-              <div class="size-toggle-chip" onclick="toggleAppPreviewSize()" id="preview-size-badge">2 × 2</div>
-            </div>
-
-            <!-- The Hero Widget Component -->
-            <div class="app-preview-box size-2x2" id="app-preview-card-box">
-              <div class="glance-widget-card" id="main-preview-widget">
-                <div class="widget-top-bar">
-                  <div class="widget-brand-group">
-                    <div class="widget-dot"></div>
-                    <div class="widget-brand-name">DEEPSEEK</div>
-                    <span class="widget-status-badge">LOW</span>
+              <div class="app-preview-wrap" id="app-preview-card-box">
+                <div class="widget-card state-bindable" id="main-preview-widget">
+                  <div class="widget-top-row">
+                    <div class="widget-brand-left">
+                      <div class="widget-dot"></div>
+                      <span class="widget-brand-txt">DEEPSEEK</span>
+                      <span class="widget-badge" data-i18n="lowBadge">低余额</span>
+                      <span class="widget-sample-badge" data-i18n="sampleBadge">示例</span>
+                    </div>
+                    <div class="widget-top-right">
+                      <span class="widget-time-inline time-sync-label">17:40</span>
+                      <button class="widget-refresh-btn" onclick="simulateRefresh()" title="Refresh">
+                        <svg width="13" height="13"><use href="#refresh-icon-symbol" /></svg>
+                      </button>
+                    </div>
                   </div>
-                  <div class="widget-top-right">
-                    <span class="widget-time" id="widget-last-time">12:00</span>
-                    <div class="widget-refresh-btn" onclick="simulateRefresh(this)">
-                      <svg class="icon-svg" width="13" height="13" viewBox="0 0 24 24" stroke-width="2.5"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+
+                  <div class="widget-hero-box" onclick="toggleMaskMode()" title="Click to toggle privacy mask">
+                    <div class="widget-hero-row hero-figure-bindable"></div>
+                  </div>
+
+                  <div class="widget-avail-row" onclick="toggleMaskMode()">
+                    <div class="avail-left">
+                      <span data-i18n="widgetAvailable">可用余额</span>
+                      <svg class="eye-icon-bindable" width="13" height="13" style="color: var(--tertiary);"><use href="#eye-open-symbol" /></svg>
+                    </div>
+                    <span class="avail-updated updated-sync-label">更新于 17:40</span>
+                  </div>
+
+                  <div class="widget-tray">
+                    <div class="tray-col">
+                      <span class="tray-label" data-i18n="widgetGranted">赠送</span>
+                      <span class="tray-value granted-bindable"></span>
+                    </div>
+                    <div class="tray-divider"></div>
+                    <div class="tray-col">
+                      <span class="tray-label" data-i18n="widgetTopUp">充值</span>
+                      <span class="tray-value topped-bindable"></span>
                     </div>
                   </div>
                 </div>
+              </div>
 
-                <!-- Hero Balance -->
-                <div class="widget-hero-balance">
-                  <span class="currency-symbol" id="hero-currency">¥</span>
-                  <span class="balance-integer" id="hero-int">128</span>
-                  <span class="balance-decimal" id="hero-dec">.45</span>
-                </div>
-
-                <!-- Footer Details for 2x2 -->
-                <div class="widget-footer-line"></div>
-                <div class="widget-details-row">
-                  <div class="widget-detail-col">
-                    <span class="detail-tag">GRANTED</span>
-                    <span class="detail-val" id="val-granted">¥10.00</span>
+              <div class="linen-caption-row">
+                <span data-i18n="apiKeyTitle">API 密钥</span>
+                <span class="status-pill-emerald" id="app-key-status-pill">
+                  <span class="status-pill-dot"></span>
+                  <span id="app-key-status-txt">已配置</span>
+                </span>
+              </div>
+              <div class="linen-group-card">
+                <div class="linen-row">
+                  <div class="row-icon-slot">
+                    <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" stroke-width="1.8"><rect x="4" y="11" width="16" height="9" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
                   </div>
-                  <div class="widget-detail-col align-end">
-                    <span class="detail-tag">TOP-UP</span>
-                    <span class="detail-val" id="val-topped-up">¥118.45</span>
+                  <div class="row-main">
+                    <span class="row-mono key-mask-bindable">sk-••••••e55c</span>
+                  </div>
+                  <span class="row-capsule-pill soft-cobalt" data-i18n="keyChange">更换</span>
+                </div>
+              </div>
+
+              <div style="height: 16px;"></div>
+              <div class="linen-group-card">
+                <div class="linen-row" onclick="toggleAccordion('acc-platform')">
+                  <div class="row-icon-slot">
+                    <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" stroke-width="1.8"><circle cx="12" cy="12" r="9" /><polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5 15.5 8.5" /></svg>
+                  </div>
+                  <div class="row-main">
+                    <span class="row-title" data-i18n="platformTitle">DeepSeek 开放平台</span>
+                  </div>
+                  <span class="row-capsule-pill">
+                    <span data-i18n="platformCount">3 项</span>
+                    <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" stroke-width="2"><polyline points="6 9 12 15 18 9" /></svg>
+                  </span>
+                </div>
+                <div class="accordion-body" id="acc-platform">
+                  <div class="linen-inset-divider" style="margin-left:32px;margin-bottom:4px;"></div>
+                  <div class="linen-row" style="padding:8px 4px;min-height:42px;">
+                    <span class="row-title" style="font-size:14px;flex:1;" data-i18n="platformUsage">用量与账单</span>
+                    <span class="row-plain-right">↗</span>
+                  </div>
+                  <div class="linen-row" style="padding:8px 4px;min-height:42px;">
+                    <span class="row-title" style="font-size:14px;flex:1;" data-i18n="platformCreateKey">获取专属 Key</span>
+                    <span class="row-plain-right">↗</span>
+                  </div>
+                  <div class="linen-row" style="padding:8px 4px;min-height:42px;">
+                    <span class="row-title" style="font-size:14px;flex:1;" data-i18n="platformTopUp">账户充值</span>
+                    <span class="row-plain-right">↗</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div class="preview-meta-text">上次同步 12:00  ·  后台自动同步已启用</div>
-
-            <div class="app-divider"></div>
-
-            <!-- API Key Section -->
-            <div class="key-section-header">
-              <span class="key-section-title">API 密钥</span>
-              <div class="key-status-indicator">
-                <div class="key-status-dot"></div>
-                <span id="key-status-text">已配置</span>
-              </div>
-            </div>
-
-            <div class="key-box-card">
-              <div class="key-box-left">
-                <svg class="icon-svg" width="15" height="15" viewBox="0 0 24 24" stroke-width="2" stroke="var(--tertiary-ink)"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                <span class="masked-key-text" id="masked-key-display">sk-••••••••••••••••3a8f</span>
-              </div>
-              <button class="key-change-btn" onclick="alert('可更换 API 密钥（硬件级 AES-256-GCM 保护）')">更换</button>
-            </div>
-
-            <!-- Action Buttons -->
-            <div class="action-buttons-row">
-              <button class="btn-primary-action" onclick="simulateRefresh()">
-                <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" stroke-width="2.5"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-                立即同步
-              </button>
-              <button class="btn-secondary-action" onclick="alert('已模拟向 Android 桌面添加小组件')">
-                添加到桌面
-              </button>
-            </div>
-          </div>
-
-          <!-- Bottom Gesture Pill -->
-          <div class="android-nav-bar">
-            <div class="nav-pill"></div>
-          </div>
-
-          <!-- Modal Settings Sheet (1:1 Replica) -->
-          <div class="sheet-backdrop" id="sheet-backdrop" onclick="toggleSettingsSheet(false)">
-            <div class="modal-sheet" onclick="event.stopPropagation()">
-              <div class="sheet-handle"></div>
-              <div class="sheet-title">设置</div>
-
-              <div class="sheet-section-title">外观风格</div>
-              <div class="sheet-chips">
-                <div class="sheet-chip active" onclick="setTheme('dark')">暗夜模式</div>
-                <div class="sheet-chip" onclick="setTheme('light')">日间模式</div>
-                <div class="sheet-chip" onclick="setTheme('dark')">跟随系统</div>
-              </div>
-
-              <div class="sheet-section-title">低余额警戒线</div>
-              <div class="sheet-chips">
-                <div class="sheet-chip" onclick="setBalanceCustom(5)">¥5</div>
-                <div class="sheet-chip active" onclick="setBalanceCustom(10)">¥10</div>
-                <div class="sheet-chip" onclick="setBalanceCustom(20)">¥20</div>
-                <div class="sheet-chip" onclick="setBalanceCustom(50)">¥50</div>
-              </div>
-
-              <div class="sheet-section-title">后台同步周期</div>
-              <div class="sheet-chips">
-                <div class="sheet-chip active">15 分钟</div>
-                <div class="sheet-chip">30 分钟</div>
-                <div class="sheet-chip">1 小时</div>
-                <div class="sheet-chip">2 小时</div>
-              </div>
-
-              <div class="sheet-section-title">关于与安全</div>
-              <p style="font-size: 11px; line-height: 16px; color: var(--tertiary-ink); margin-bottom: 8px;">
-                Zero-Plaintext Policy：密钥经 KeyStore 硬件根 AES-256-GCM 加密，仅存本机；本地直连 DeepSeek 官方 API，不设中间服务器。
-              </p>
-              <p style="font-size: 10px; line-height: 15px; color: var(--tertiary-ink); margin-bottom: 12px; opacity: 0.85;">
-                非官方声明：本项目为第三方独立开源工具，仅供个人监控自持 API 额度使用，与 DeepSeek（杭州深度求索人工智能基础技术研究有限公司）无官方关联或背书。
-              </p>
-
-              <!-- FloppyPuff Author Card -->
-              <div class="author-card">
-                <div>
-                  <div style="font-size: 12px; font-weight: 600; color: var(--primary-ink);">开源作者：FloppyPuff</div>
-                  <div style="font-size: 10px; color: var(--tertiary-ink); margin-top: 2px;">github.com/FloppyPuff/DeepSeek-Balance-Widget-Android</div>
+            <!-- TAB 1: SETTINGS -->
+            <div class="phone-tab-pane" id="phone-pane-settings">
+              <div class="linen-caption" data-i18n="secDisplay" style="margin-top:6px;">显示</div>
+              <div class="linen-group-card">
+                <div class="linen-row" onclick="toggleAccordion('acc-theme')">
+                  <div class="row-icon-slot">
+                    <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" stroke-width="1.8"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" /></svg>
+                  </div>
+                  <div class="row-main"><span class="row-title" data-i18n="rowTheme">外观</span></div>
+                  <span class="row-capsule-pill" id="settings-theme-val">日间</span>
                 </div>
-                <a href="https://github.com/FloppyPuff/DeepSeek-Balance-Widget-Android" target="_blank" style="color: var(--accent); font-size: 11px; font-weight: 600; text-decoration: none;">GitHub ↗</a>
+                <div class="accordion-body" id="acc-theme">
+                  <div class="seg-well">
+                    <button class="seg-item" onclick="setTheme('light')" data-i18n="themeLight">日间</button>
+                    <button class="seg-item" onclick="setTheme('dark')" data-i18n="themeDark">暗夜</button>
+                  </div>
+                </div>
+
+                <div class="linen-inset-divider"></div>
+
+                <div class="linen-row" onclick="toggleAccordion('acc-lang')">
+                  <div class="row-icon-slot">
+                    <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" stroke-width="1.8"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1m14 20l-5-10-5 10M14 18h6" /></svg>
+                  </div>
+                  <div class="row-main"><span class="row-title" data-i18n="rowLang">应用语言</span></div>
+                  <span class="row-capsule-pill" id="settings-lang-val">中文</span>
+                </div>
+                <div class="accordion-body" id="acc-lang">
+                  <div class="seg-well">
+                    <button class="seg-item" onclick="setLang('zh')">中文</button>
+                    <button class="seg-item" onclick="setLang('en')">English</button>
+                  </div>
+                </div>
+
+                <div class="linen-inset-divider"></div>
+
+                <div class="linen-row">
+                  <div class="row-icon-slot">
+                    <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" stroke-width="1.8"><rect x="6" y="4" width="12" height="16" rx="2" /><path d="M2 8v8M22 8v8" /></svg>
+                  </div>
+                  <div class="row-main"><span class="row-title" data-i18n="rowHaptics">触感反馈</span></div>
+                  <div class="linen-switch on" onclick="this.classList.toggle('on')"><div class="linen-switch-thumb"></div></div>
+                </div>
+              </div>
+
+              <div class="linen-caption" data-i18n="secMonitoring">监控</div>
+              <div class="linen-group-card">
+                <div class="linen-row" onclick="toggleAccordion('acc-threshold')">
+                  <div class="row-icon-slot">
+                    <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" stroke-width="1.8"><line x1="3" y1="19" x2="21" y2="19" stroke-opacity="0.45" /><polyline points="4 7 10.5 13.5 14 10 20 16" /></svg>
+                  </div>
+                  <div class="row-main"><span class="row-title" data-i18n="rowThreshold">低余额警戒线</span></div>
+                  <span class="row-capsule-pill" id="settings-threshold-val" style="font-family:var(--font-display)">¥2</span>
+                </div>
+                <div class="accordion-body" id="acc-threshold">
+                  <div class="seg-well">
+                    <button class="seg-item active" onclick="selectThreshold(this, 2)">2</button>
+                    <button class="seg-item" onclick="selectThreshold(this, 5)">5</button>
+                    <button class="seg-item" onclick="selectThreshold(this, 10)">10</button>
+                    <button class="seg-item" onclick="selectThreshold(this, 20)">20</button>
+                    <button class="seg-item" onclick="selectThreshold(this, 50)">50</button>
+                  </div>
+                </div>
+
+                <div class="linen-inset-divider"></div>
+
+                <div class="linen-row" onclick="toggleAccordion('acc-interval')">
+                  <div class="row-icon-slot">
+                    <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" stroke-width="1.8"><circle cx="12" cy="12" r="9" /><polyline points="12 7 12 12 15 14" /></svg>
+                  </div>
+                  <div class="row-main"><span class="row-title" data-i18n="rowInterval">后台同步周期</span></div>
+                  <span class="row-capsule-pill" id="settings-interval-val" data-i18n="intervalManual">手动</span>
+                </div>
+                <div class="accordion-body open" id="acc-interval">
+                  <div class="seg-well">
+                    <button class="seg-item active" onclick="selectInterval(this, 'manual')" data-i18n="intervalManual">手动</button>
+                    <button class="seg-item" onclick="selectInterval(this, '15m')">15m</button>
+                    <button class="seg-item" onclick="selectInterval(this, '30m')">30m</button>
+                    <button class="seg-item" onclick="selectInterval(this, '1h')">1h</button>
+                    <button class="seg-item" onclick="selectInterval(this, '2h')">2h</button>
+                  </div>
+                </div>
+
+                <div class="linen-inset-divider"></div>
+
+                <div class="linen-row">
+                  <div class="row-icon-slot">
+                    <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>
+                  </div>
+                  <div class="row-main"><span class="row-title" data-i18n="rowNotify">低余额系统通知</span></div>
+                  <div class="linen-switch on" onclick="this.classList.toggle('on')"><div class="linen-switch-thumb"></div></div>
+                </div>
+
+                <div class="linen-inset-divider"></div>
+
+                <div class="linen-row" onclick="toggleMaskMode()">
+                  <div class="row-icon-slot">
+                    <svg width="18" height="18"><use href="#eye-closed-symbol" /></svg>
+                  </div>
+                  <div class="row-main"><span class="row-title" data-i18n="rowMask">隐藏小组件金额</span></div>
+                  <div class="linen-switch" id="settings-mask-switch"><div class="linen-switch-thumb"></div></div>
+                </div>
+              </div>
+
+              <div class="linen-caption" data-i18n="secCredentials">凭据</div>
+              <div class="linen-group-card">
+                <div class="linen-row">
+                  <div class="row-icon-slot" style="color: var(--danger);">
+                    <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" stroke-width="1.8"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" /></svg>
+                  </div>
+                  <div class="row-main"><span class="row-title danger-txt" data-i18n="rowRemoveKey">移除 API 密钥</span></div>
+                </div>
+              </div>
+
+              <div class="linen-caption" data-i18n="secAbout">关于</div>
+              <div class="linen-group-card">
+                <div class="linen-row">
+                  <div class="row-icon-slot">
+                    <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" stroke-width="1.8"><circle cx="12" cy="12" r="9" /><line x1="12" y1="16" x2="12" y2="12" /><circle cx="12" cy="8" r="0.8" fill="currentColor" /></svg>
+                  </div>
+                  <div class="row-main">
+                    <span class="row-title" data-i18n="rowVersion">版本</span>
+                    <span class="row-sub">v1.6.2</span>
+                  </div>
+                  <span class="row-capsule-pill soft-cobalt" data-i18n="checkUpdate">检查更新</span>
+                </div>
+                <div class="linen-inset-divider"></div>
+                <div class="linen-row">
+                  <div class="row-icon-slot">
+                    <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" stroke-width="1.8"><polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" /></svg>
+                  </div>
+                  <div class="row-main"><span class="row-title" data-i18n="rowRepo">GitHub 仓库</span></div>
+                  <span class="row-plain-right">FloppyPuff ↗</span>
+                </div>
               </div>
             </div>
           </div>
 
+          <!-- Bottom Floating Pill Tab Bar -->
+          <div class="floating-bottom-overlay">
+            <div class="floating-pill-bar">
+              <button class="pill-tab-btn active" id="pill-tab-0" onclick="switchPhoneTab(0)">
+                <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M16 12h5" /><circle cx="17" cy="12" r="1" fill="currentColor" /></svg>
+                <span data-i18n="tabBalance">余额</span>
+              </button>
+              <button class="pill-tab-btn" id="pill-tab-1" onclick="switchPhoneTab(1)">
+                <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" stroke-width="1.9"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
+                <span data-i18n="tabSettings">设置</span>
+              </button>
+            </div>
+            <div class="gesture-bar"></div>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- VIEW 2: Widgets Grid Matrix -->
+    <!-- VIEW 2: Glance Widgets Matrix + Quick Settings Tile -->
     <div class="view-container" id="view-matrix">
       <div class="matrix-board" id="capture-matrix-target">
-        <div class="matrix-header">
-          <div class="matrix-title">Glance AppWidget 响应式排版矩阵</div>
-          <div class="matrix-subtitle">完美自适应 2×1、3×1、4×1、2×2、2×4 多尺寸网格 · 彻底杜绝截断与溢出</div>
+        <div class="matrix-head">
+          <div>
+            <div class="matrix-title" data-i18n="matrixTitle">全网格桌面小组件 &amp; 控制中心快捷图块</div>
+            <div class="matrix-sub" data-i18n="matrixSub">Jetpack Glance 自适应排版 · Space Grotesk 可变字体引擎 · 支持 5 秒轻触明文预览</div>
+          </div>
+          <span class="m-tag">v1.6.2 · Linen Cobalt</span>
         </div>
 
         <div class="matrix-grid">
           <!-- 2x1 -->
-          <div class="grid-cell-label cell-2x1">
-            <span>2 × 1 单行极简微件</span>
-            <span class="badge-resolution">Height &lt; 100dp</span>
+          <div class="m-col-4">
+            <div class="m-label"><span>2 × 1 Compact</span><span class="m-tag">Height &lt; 100dp</span></div>
+            <div class="widget-card compact-strip state-bindable">
+              <div class="widget-top-row">
+                <div class="widget-brand-left">
+                  <div class="widget-dot"></div>
+                  <span class="widget-brand-txt">DEEPSEEK</span>
+                </div>
+                <button class="widget-refresh-btn" onclick="simulateRefresh()"><svg width="12" height="12"><use href="#refresh-icon-symbol" /></svg></button>
+              </div>
+              <div class="widget-hero-box" onclick="toggleMaskMode()"><div class="widget-hero-row hero-figure-bindable"></div></div>
+            </div>
           </div>
+
           <!-- 3x1 -->
-          <div class="grid-cell-label cell-3x1">
-            <span>3 × 1 经典通栏微件</span>
-            <span class="badge-resolution">带时间戳</span>
-          </div>
-          <!-- 4x1 -->
-          <div class="grid-cell-label cell-4x1">
-            <span>4 × 1 宽幅全景微件</span>
-            <span class="badge-resolution">带明细摘要</span>
-          </div>
-
-          <!-- 2x1 Card -->
-          <div class="cell-2x1">
-            <div class="glance-widget-card">
-              <div class="widget-top-bar">
-                <div class="widget-brand-group">
+          <div class="m-col-4">
+            <div class="m-label"><span>3 × 1 Wide</span><span class="m-tag" data-i18n="tagTimestamp">时间戳</span></div>
+            <div class="widget-card compact-strip state-bindable">
+              <div class="widget-top-row">
+                <div class="widget-brand-left">
                   <div class="widget-dot"></div>
-                  <div class="widget-brand-name">DEEPSEEK</div>
+                  <span class="widget-brand-txt">DEEPSEEK</span>
                 </div>
-                <div class="widget-refresh-btn"><svg class="icon-svg" width="12" height="12" viewBox="0 0 24 24" stroke-width="2.5"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg></div>
+                <div class="widget-top-right">
+                  <span class="widget-time-inline time-sync-label">17:40</span>
+                  <button class="widget-refresh-btn" onclick="simulateRefresh()"><svg width="12" height="12"><use href="#refresh-icon-symbol" /></svg></button>
+                </div>
               </div>
-              <div class="widget-hero-balance">
-                <span class="currency-symbol">¥</span>
-                <span class="balance-integer matrix-int">128</span>
-                <span class="balance-decimal matrix-dec">.45</span>
-              </div>
+              <div class="widget-hero-box" onclick="toggleMaskMode()"><div class="widget-hero-row hero-figure-bindable"></div></div>
             </div>
           </div>
 
-          <!-- 3x1 Card -->
-          <div class="cell-3x1">
-            <div class="glance-widget-card">
-              <div class="widget-top-bar">
-                <div class="widget-brand-group">
-                  <div class="widget-dot"></div>
-                  <div class="widget-brand-name">DEEPSEEK</div>
-                </div>
-                <div class="widget-top-right">
-                  <span class="widget-time">12:00</span>
-                  <div class="widget-refresh-btn"><svg class="icon-svg" width="12" height="12" viewBox="0 0 24 24" stroke-width="2.5"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg></div>
+          <!-- Quick Settings Tile Card -->
+          <div class="m-col-4">
+            <div class="m-label"><span>Quick Settings Tile</span><span class="m-tag" data-i18n="tagTile">下拉一键同步</span></div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="qs-tile-card">
+                <svg width="22" height="22"><use href="#refresh-icon-symbol" /></svg>
+                <div class="qs-tile-text">
+                  <div class="qs-tile-label">DeepSeek</div>
+                  <div class="qs-tile-sub qs-tile-bindable">¥128.45</div>
                 </div>
               </div>
-              <div class="widget-hero-balance">
-                <span class="currency-symbol">¥</span>
-                <span class="balance-integer matrix-int">128</span>
-                <span class="balance-decimal matrix-dec">.45</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 4x1 Card -->
-          <div class="cell-4x1">
-            <div class="glance-widget-card">
-              <div class="widget-top-bar">
-                <div class="widget-brand-group">
-                  <div class="widget-dot"></div>
-                  <div class="widget-brand-name">DEEPSEEK</div>
-                </div>
-                <div class="widget-top-right">
-                  <span class="inline-summary">G: ¥10.00 T: ¥118.45</span>
-                  <div class="widget-refresh-btn"><svg class="icon-svg" width="12" height="12" viewBox="0 0 24 24" stroke-width="2.5"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg></div>
-                </div>
-              </div>
-              <div class="widget-hero-balance">
-                <span class="currency-symbol">¥</span>
-                <span class="balance-integer matrix-int">128</span>
-                <span class="balance-decimal matrix-dec">.45</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Row 2 labels -->
-          <div class="grid-cell-label cell-2x2">
-            <span>2 × 2 黄金比例方块</span>
-            <span class="badge-resolution">双列明细</span>
-          </div>
-          <div class="grid-cell-label cell-warning">
-            <span>低余额警戒状态 (LOW)</span>
-            <span class="badge-resolution" style="color: var(--warning);">状态告警</span>
-          </div>
-          <div class="grid-cell-label cell-2x4">
-            <span>2 × 4 杂志纵向画幅</span>
-            <span class="badge-resolution">超高排版</span>
-          </div>
-
-          <!-- 2x2 Card -->
-          <div class="cell-2x2">
-            <div class="glance-widget-card">
-              <div class="widget-top-bar">
-                <div class="widget-brand-group">
-                  <div class="widget-dot"></div>
-                  <div class="widget-brand-name">DEEPSEEK</div>
-                </div>
-                <div class="widget-top-right">
-                  <span class="widget-time">12:00</span>
-                  <div class="widget-refresh-btn"><svg class="icon-svg" width="12" height="12" viewBox="0 0 24 24" stroke-width="2.5"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg></div>
-                </div>
-              </div>
-              <div class="widget-hero-balance">
-                <span class="currency-symbol">¥</span>
-                <span class="balance-integer matrix-int">128</span>
-                <span class="balance-decimal matrix-dec">.45</span>
-              </div>
-              <div class="widget-footer-line"></div>
-              <div class="widget-details-row">
-                <div class="widget-detail-col">
-                  <span class="detail-tag">GRANTED</span>
-                  <span class="detail-val">¥10.00</span>
-                </div>
-                <div class="widget-detail-col align-end">
-                  <span class="detail-tag">TOP-UP</span>
-                  <span class="detail-val">¥118.45</span>
+              <div class="qs-tile-card inactive-style">
+                <svg width="20" height="20" style="color:var(--secondary)"><use href="#eye-closed-symbol" /></svg>
+                <div class="qs-tile-text">
+                  <div class="qs-tile-label" data-i18n="tileMaskedLabel">隐私脱敏态</div>
+                  <div class="qs-tile-sub qs-masked-bindable" style="color:var(--secondary)">¥••••</div>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Warning Card -->
-          <div class="cell-warning">
-            <div class="glance-widget-card warning-state">
-              <div class="widget-top-bar">
-                <div class="widget-brand-group">
+          <!-- 2x2 Normal -->
+          <div class="m-col-4">
+            <div class="m-label"><span>2 × 2 Standard</span><span class="m-tag" data-i18n="tagTray">内嵌双栏明细</span></div>
+            <div class="widget-card state-bindable">
+              <div class="widget-top-row">
+                <div class="widget-brand-left">
                   <div class="widget-dot"></div>
-                  <div class="widget-brand-name">DEEPSEEK</div>
-                  <span class="widget-status-badge">LOW</span>
+                  <span class="widget-brand-txt">DEEPSEEK</span>
+                  <span class="widget-badge" data-i18n="lowBadge">低余额</span>
+                  <span class="widget-sample-badge" data-i18n="sampleBadge">示例</span>
                 </div>
                 <div class="widget-top-right">
-                  <span class="widget-time">12:00</span>
-                  <div class="widget-refresh-btn"><svg class="icon-svg" width="12" height="12" viewBox="0 0 24 24" stroke-width="2.5"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg></div>
+                  <button class="widget-refresh-btn" onclick="simulateRefresh()"><svg width="13" height="13"><use href="#refresh-icon-symbol" /></svg></button>
                 </div>
               </div>
-              <div class="widget-hero-balance">
-                <span class="currency-symbol" style="color: var(--warning);">¥</span>
-                <span class="balance-integer" style="color: var(--warning);">2</span>
-                <span class="balance-decimal" style="color: var(--warning);">.30</span>
+              <div class="widget-hero-box" onclick="toggleMaskMode()"><div class="widget-hero-row hero-figure-bindable"></div></div>
+              <div class="widget-avail-row" onclick="toggleMaskMode()">
+                <div class="avail-left">
+                  <span data-i18n="widgetAvailable">可用余额</span>
+                  <svg class="eye-icon-bindable" width="13" height="13" style="color:var(--tertiary)"><use href="#eye-open-symbol" /></svg>
+                </div>
+                <span class="avail-updated updated-sync-label">更新于 17:40</span>
               </div>
-              <div class="widget-footer-line"></div>
-              <div class="widget-details-row">
-                <div class="widget-detail-col">
-                  <span class="detail-tag">GRANTED</span>
-                  <span class="detail-val">¥0.00</span>
+              <div class="widget-tray">
+                <div class="tray-col"><span class="tray-label" data-i18n="widgetGranted">赠送</span><span class="tray-value granted-bindable"></span></div>
+                <div class="tray-divider"></div>
+                <div class="tray-col"><span class="tray-label" data-i18n="widgetTopUp">充值</span><span class="tray-value topped-bindable"></span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2x2 Low Balance Alert (Always displays warning sample) -->
+          <div class="m-col-4">
+            <div class="m-label"><span data-i18n="labelAlert">低余额警戒态</span><span class="m-tag warn">LOW &lt; ¥5</span></div>
+            <div class="widget-card warning-state">
+              <div class="widget-top-row">
+                <div class="widget-brand-left">
+                  <div class="widget-dot"></div>
+                  <span class="widget-brand-txt">DEEPSEEK</span>
+                  <span class="widget-badge" data-i18n="lowBadge">低余额</span>
                 </div>
-                <div class="widget-detail-col align-end">
-                  <span class="detail-tag">TOP-UP</span>
-                  <span class="detail-val">¥2.30</span>
+                <div class="widget-top-right">
+                  <button class="widget-refresh-btn"><svg width="13" height="13"><use href="#refresh-icon-symbol" /></svg></button>
                 </div>
+              </div>
+              <div class="widget-hero-box">
+                <div class="widget-hero-row"><span class="hero-sym cur-sym-bindable">¥</span><span class="hero-int">2</span><span class="hero-dec">.30</span></div>
+              </div>
+              <div class="widget-avail-row">
+                <div class="avail-left">
+                  <span data-i18n="widgetAvailable">可用余额</span>
+                  <svg width="13" height="13" style="color:var(--tertiary)"><use href="#eye-open-symbol" /></svg>
+                </div>
+                <span class="avail-updated updated-sync-label">更新于 17:40</span>
+              </div>
+              <div class="widget-tray">
+                <div class="tray-col"><span class="tray-label" data-i18n="widgetGranted">赠送</span><span class="tray-value"><span class="tray-val-sym cur-sym-bindable">¥</span>0.00</span></div>
+                <div class="tray-divider"></div>
+                <div class="tray-col"><span class="tray-label" data-i18n="widgetTopUp">充值</span><span class="tray-value"><span class="tray-val-sym cur-sym-bindable">¥</span>2.30</span></div>
               </div>
             </div>
           </div>
 
           <!-- 2x4 Tall Card -->
-          <div class="cell-2x4">
-            <div class="glance-widget-card">
-              <div class="widget-top-bar">
-                <div class="widget-brand-group">
-                  <div class="widget-dot"></div>
-                  <div class="widget-brand-name">DEEPSEEK</div>
+          <div class="m-col-4">
+            <div class="m-label"><span>2 × 4 Tall Grid</span><span class="m-tag" data-i18n="tagTall">纵向明细排版</span></div>
+            <div class="widget-card state-bindable" style="height: 100%;">
+              <div>
+                <div class="widget-top-row">
+                  <div class="widget-brand-left">
+                    <div class="widget-dot"></div>
+                    <span class="widget-brand-txt">DEEPSEEK</span>
+                  </div>
+                  <button class="widget-refresh-btn" onclick="simulateRefresh()"><svg width="13" height="13"><use href="#refresh-icon-symbol" /></svg></button>
                 </div>
-                <div class="widget-top-right">
-                  <span class="widget-time">12:00</span>
-                  <div class="widget-refresh-btn"><svg class="icon-svg" width="12" height="12" viewBox="0 0 24 24" stroke-width="2.5"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg></div>
-                </div>
+                <div style="margin-top: 14px; font-size: 11px; color: var(--secondary);" data-i18n="widgetAvailable">可用余额</div>
+                <div class="widget-hero-box" style="margin-top: 4px;" onclick="toggleMaskMode()"><div class="widget-hero-row hero-figure-bindable"></div></div>
               </div>
-
-              <div class="tall-label">AVAILABLE BALANCE</div>
-              <div class="widget-hero-balance">
-                <span class="currency-symbol">¥</span>
-                <span class="balance-integer matrix-int">128</span>
-                <span class="balance-decimal matrix-dec">.45</span>
-              </div>
-
-              <div class="widget-footer-line" style="margin-top: 16px;"></div>
-
-              <div class="stacked-detail">
-                <div class="detail-tag">GRANTED BALANCE</div>
-                <div class="detail-val">¥10.00</div>
-              </div>
-
-              <div class="stacked-detail">
-                <div class="detail-tag">TOP-UP BALANCE</div>
-                <div class="detail-val">¥118.45</div>
-              </div>
-
-              <div class="stacked-detail">
-                <div class="detail-tag">SECURITY STATUS</div>
-                <div class="detail-val" style="color: var(--accent);">AES-256 ENCRYPTED</div>
+              <div class="widget-tray" style="margin-top: 10px;">
+                <div class="tray-col"><span class="tray-label" data-i18n="widgetGranted">赠送</span><span class="tray-value granted-bindable"></span></div>
+                <div class="tray-divider"></div>
+                <div class="tray-col"><span class="tray-label" data-i18n="widgetTopUp">充值</span><span class="tray-value topped-bindable"></span></div>
               </div>
             </div>
           </div>
-
         </div>
       </div>
     </div>
 
-    <!-- VIEW 3: Hero Poster (Social Card) -->
+    <!-- VIEW 3: X (Twitter) 16:9 Hero Poster (1200 x 675) -->
     <div class="view-container" id="view-poster">
-      <div class="hero-poster-canvas" id="capture-poster-target">
-        <div class="poster-left">
-          <div class="poster-pill">
-            <div class="app-status-dot"></div>
-            <span>ANDROID GLANCE APPWIDGET</span>
+      <div class="x-canvas" id="capture-poster-target">
+        <div class="x-left">
+          <div class="x-app-lockup">
+            <svg class="x-app-icon" width="56" height="56"><use href="#app-icon-symbol" /></svg>
+            <div>
+              <div class="x-app-name">DeepSeek Balance · v1.6.2</div>
+              <div class="x-app-meta" data-i18n="posterMeta">Open-Source Android Glance Widget &amp; Companion App</div>
+            </div>
           </div>
-          <div class="poster-headline">
-            DeepSeek 余额<br>
-            <span>原生极简监控微件</span>
-          </div>
-          <p class="poster-desc">
-            为 Android 打造的高对比度桌面小组件。多网格排版自适应、低额预警、硬件级 KeyStore 加密与后台静默轮询。
+
+          <h1 class="x-headline" data-i18n="posterHeadline">DeepSeek API 余额，<br>桌面一眼直达。</h1>
+          <p class="x-lead" data-i18n="posterLead">
+            专为开发者打造的极简监控组件。2×1 到 4×4 自适应网格、轻触 5 秒防窥遮罩、快捷图块秒级同步与本机硬件级密钥加密。
           </p>
-          <div class="poster-tags">
-            <span class="poster-feature-tag">Jetpack Glance 1.1</span>
-            <span class="poster-feature-tag">AES-256-GCM 硬件加密</span>
-            <span class="poster-feature-tag">自适应 2×1 ~ 4×4</span>
-            <span class="poster-feature-tag">Material 3 边到边沉浸</span>
+
+          <div class="x-spec-grid">
+            <div class="x-spec-item">
+              <div class="x-spec-k">Zero-Plaintext</div>
+              <div class="x-spec-v" data-i18n="specKey">Android KeyStore (AES-256) · 无后端</div>
+            </div>
+            <div class="x-spec-item">
+              <div class="x-spec-k">5s Privacy Peek</div>
+              <div class="x-spec-v" data-i18n="specMask">¥•••• 几何遮罩 · 点按临时亮明文</div>
+            </div>
+            <div class="x-spec-item">
+              <div class="x-spec-k">Manual-First</div>
+              <div class="x-spec-v" data-i18n="specPower">零后台唤醒 · 快捷图块 / WorkManager</div>
+            </div>
+            <div class="x-spec-item">
+              <div class="x-spec-k">2.89 MB APK</div>
+              <div class="x-spec-v" data-i18n="specStack">Kotlin · Glance · 120Hz · 中英双语</div>
+            </div>
           </div>
         </div>
 
-        <div class="poster-right">
-          <!-- Floating Main 2x2 Widget Card -->
-          <div class="glance-widget-card poster-card-float">
-            <div class="widget-top-bar">
-              <div class="widget-brand-group">
+        <div class="x-right">
+          <!-- Main 2x2 Preview Card -->
+          <div class="widget-card state-bindable">
+            <div class="widget-top-row">
+              <div class="widget-brand-left">
                 <div class="widget-dot"></div>
-                <div class="widget-brand-name">DEEPSEEK</div>
+                <span class="widget-brand-txt">DEEPSEEK</span>
+                <span class="widget-badge" data-i18n="lowBadge">低余额</span>
               </div>
               <div class="widget-top-right">
-                <span class="widget-time">12:00</span>
-                <div class="widget-refresh-btn"><svg class="icon-svg" width="12" height="12" viewBox="0 0 24 24" stroke-width="2.5"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg></div>
+                <span class="widget-time-inline time-sync-label">17:40</span>
+                <div class="widget-refresh-btn"><svg width="13" height="13"><use href="#refresh-icon-symbol" /></svg></div>
               </div>
             </div>
-            <div class="widget-hero-balance">
-              <span class="currency-symbol">¥</span>
-              <span class="balance-integer" style="font-size: 42px;">128</span>
-              <span class="balance-decimal" style="font-size: 28px;">.45</span>
+            <div class="widget-hero-box"><div class="widget-hero-row hero-figure-bindable"></div></div>
+            <div class="widget-avail-row">
+              <div class="avail-left">
+                <span data-i18n="widgetAvailable">可用余额</span>
+                <svg class="eye-icon-bindable" width="13" height="13" style="color:var(--tertiary)"><use href="#eye-open-symbol" /></svg>
+              </div>
+              <span class="avail-updated updated-sync-label">更新于 17:40</span>
             </div>
-            <div class="widget-footer-line"></div>
-            <div class="widget-details-row">
-              <div class="widget-detail-col">
-                <span class="detail-tag">GRANTED</span>
-                <span class="detail-val">¥10.00</span>
-              </div>
-              <div class="widget-detail-col align-end">
-                <span class="detail-tag">TOP-UP</span>
-                <span class="detail-val">¥118.45</span>
-              </div>
+            <div class="widget-tray">
+              <div class="tray-col"><span class="tray-label" data-i18n="widgetGranted">赠送</span><span class="tray-value granted-bindable"></span></div>
+              <div class="tray-divider"></div>
+              <div class="tray-col"><span class="tray-label" data-i18n="widgetTopUp">充值</span><span class="tray-value topped-bindable"></span></div>
             </div>
           </div>
 
-          <!-- Secondary 2x1 Widget Card in Background -->
-          <div class="glance-widget-card poster-card-mini">
-            <div class="widget-top-bar">
-              <div class="widget-brand-group">
-                <div class="widget-dot"></div>
-                <div class="widget-brand-name">DEEPSEEK</div>
+          <div class="x-right-row">
+            <!-- Masked Compact Card -->
+            <div class="widget-card compact-strip">
+              <div class="widget-top-row">
+                <div class="widget-brand-left">
+                  <div class="widget-dot"></div>
+                  <span class="widget-brand-txt">DEEPSEEK</span>
+                </div>
+                <svg width="13" height="13" style="color:var(--tertiary)"><use href="#eye-closed-symbol" /></svg>
+              </div>
+              <div class="widget-hero-box" style="margin:6px 0 0;">
+                <div class="widget-hero-row">
+                  <span class="hero-sym cur-sym-bindable">¥</span>
+                  <span class="masked-dots"><span class="masked-dot-lg"></span><span class="masked-dot-lg"></span><span class="masked-dot-lg"></span><span class="masked-dot-lg"></span></span>
+                </div>
               </div>
             </div>
-            <div class="widget-hero-balance" style="margin: 4px 0;">
-              <span class="currency-symbol">¥</span>
-              <span class="balance-integer" style="font-size: 26px;">128</span>
-              <span class="balance-decimal" style="font-size: 18px;">.45</span>
+
+            <!-- Quick Settings Tile -->
+            <div class="qs-tile-card" style="height:100%;">
+              <svg width="22" height="22"><use href="#refresh-icon-symbol" /></svg>
+              <div class="qs-tile-text">
+                <div class="qs-tile-label">Quick Tile</div>
+                <div class="qs-tile-sub qs-tile-bindable">¥128.45</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 4: X 16:9 Dual App & Widget Showcase (1200 x 675) -->
+    <div class="view-container" id="view-dual">
+      <div class="dual-canvas" id="capture-dual-target">
+        <!-- Left: Mini App Screen -->
+        <div class="mini-phone">
+          <div style="display:flex;justify-content:space-between;font-family:var(--font-display);font-size:11px;font-weight:600;color:var(--ink);margin-bottom:8px;">
+            <span>17:40</span>
+            <span>5G · 100%</span>
+          </div>
+          <div style="font-family:var(--font-display);font-size:24px;font-weight:600;color:var(--ink);margin-bottom:10px;" data-i18n="tabBalance">余额</div>
+
+          <div class="widget-card state-bindable" style="padding:13px 14px;">
+            <div class="widget-top-row">
+              <div class="widget-brand-left">
+                <div class="widget-dot"></div>
+                <span class="widget-brand-txt">DEEPSEEK</span>
+              </div>
+              <div class="widget-refresh-btn"><svg width="12" height="12"><use href="#refresh-icon-symbol" /></svg></div>
+            </div>
+            <div class="widget-hero-box" style="height:38px;margin:8px 0 2px;"><div class="widget-hero-row hero-figure-bindable"></div></div>
+            <div class="widget-avail-row" style="margin-bottom:10px;">
+              <div class="avail-left"><span data-i18n="widgetAvailable">可用余额</span><svg class="eye-icon-bindable" width="12" height="12" style="color:var(--tertiary)"><use href="#eye-open-symbol" /></svg></div>
+              <span class="avail-updated updated-sync-label">更新于 17:40</span>
+            </div>
+            <div class="widget-tray" style="padding:8px 10px;">
+              <div class="tray-col"><span class="tray-label" data-i18n="widgetGranted">赠送</span><span class="tray-value granted-bindable"></span></div>
+              <div class="tray-divider"></div>
+              <div class="tray-col"><span class="tray-label" data-i18n="widgetTopUp">充值</span><span class="tray-value topped-bindable"></span></div>
+            </div>
+          </div>
+
+          <div class="linen-caption-row" style="margin:14px 2px 6px;">
+            <span data-i18n="apiKeyTitle">API 密钥</span>
+            <span class="status-pill-emerald"><span class="status-pill-dot"></span><span data-i18n="keyConfigured">已配置</span></span>
+          </div>
+          <div class="linen-group-card">
+            <div class="linen-row" style="min-height:46px;padding:8px 12px;">
+              <span class="row-mono key-mask-bindable" style="flex:1;font-size:13px;">sk-••••••e55c</span>
+              <span class="row-capsule-pill soft-cobalt" style="padding:4px 9px;font-size:11.5px;" data-i18n="keyChange">更换</span>
+            </div>
+          </div>
+
+          <div class="floating-bottom-overlay" style="padding-bottom:8px;">
+            <div class="floating-pill-bar" style="width:180px;height:46px;">
+              <div class="pill-tab-btn active" style="font-size:10px;" data-i18n="tabBalance">余额</div>
+              <div class="pill-tab-btn" style="font-size:10px;" data-i18n="tabSettings">设置</div>
+            </div>
+            <div class="gesture-bar" style="width:90px;"></div>
+          </div>
+        </div>
+
+        <!-- Right: Editorial Summary + Widgets Pair -->
+        <div class="dual-right">
+          <div>
+            <div class="x-app-lockup" style="margin-bottom:14px;">
+              <svg width="42" height="42" style="border-radius:11px;"><use href="#app-icon-symbol" /></svg>
+              <div>
+                <div class="x-app-name">FloppyPuff/DeepSeek-Balance-Widget-Android</div>
+                <div class="x-app-meta">Apache-2.0 · v1.6.2 · ~2.89 MB</div>
+              </div>
+            </div>
+            <h2 class="dual-title" data-i18n="dualTitle">从桌面小组件到设置滑屏，<br>全链路 Linen Cobalt 重塑。</h2>
+            <p class="dual-sub" style="margin-top:10px;" data-i18n="dualSub">
+              采用纯本地 KeyStore 加密与手动优先低功耗策略。轻触小组件 5 秒防窥明文、快捷图块后台静默同步、独立中英文标签与低额通知一应俱全。
+            </p>
+          </div>
+
+          <div class="dual-widgets-pair">
+            <div class="widget-card warning-state">
+              <div class="widget-top-row">
+                <div class="widget-brand-left">
+                  <div class="widget-dot"></div>
+                  <span class="widget-brand-txt">DEEPSEEK</span>
+                  <span class="widget-badge" data-i18n="lowBadge">低余额</span>
+                </div>
+                <div class="widget-refresh-btn"><svg width="13" height="13"><use href="#refresh-icon-symbol" /></svg></div>
+              </div>
+              <div class="widget-hero-box">
+                <div class="widget-hero-row"><span class="hero-sym cur-sym-bindable">¥</span><span class="hero-int">2</span><span class="hero-dec">.30</span></div>
+              </div>
+              <div class="widget-tray">
+                <div class="tray-col"><span class="tray-label" data-i18n="widgetGranted">赠送</span><span class="tray-value"><span class="tray-val-sym cur-sym-bindable">¥</span>0.00</span></div>
+                <div class="tray-divider"></div>
+                <div class="tray-col"><span class="tray-label" data-i18n="widgetTopUp">充值</span><span class="tray-value"><span class="tray-val-sym cur-sym-bindable">¥</span>2.30</span></div>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div class="widget-card compact-strip">
+                <div class="widget-top-row">
+                  <div class="widget-brand-left"><div class="widget-dot"></div><span class="widget-brand-txt">DEEPSEEK</span></div>
+                  <span class="widget-time-inline">17:40</span>
+                </div>
+                <div class="widget-hero-box" style="margin:6px 0 0;">
+                  <div class="widget-hero-row">
+                    <span class="hero-sym cur-sym-bindable">¥</span>
+                    <span class="masked-dots"><span class="masked-dot-lg"></span><span class="masked-dot-lg"></span><span class="masked-dot-lg"></span><span class="masked-dot-lg"></span></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="qs-tile-card">
+                <svg width="20" height="20"><use href="#refresh-icon-symbol" /></svg>
+                <div class="qs-tile-text">
+                  <div class="qs-tile-label">DeepSeek Tile</div>
+                  <div class="qs-tile-sub qs-tile-bindable">¥128.45</div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1631,195 +1937,414 @@
 
   </main>
 
-  <!-- ===================================================== -->
-  <!-- JavaScript Interactions & High-DPI Export            -->
-  <!-- ===================================================== -->
   <script>
+    const I18N = {
+      zh: {
+        exportBtn: '导出高清 PNG',
+        overviewTitle: '余额概览',
+        addWidget: '添加到桌面',
+        lowBadge: '低余额',
+        sampleBadge: '示例',
+        widgetAvailable: '可用余额',
+        widgetGranted: '赠送',
+        widgetTopUp: '充值',
+        apiKeyTitle: 'API 密钥',
+        keyConfigured: '已配置',
+        keyNotSet: '未配置',
+        keyChange: '更换',
+        platformTitle: 'DeepSeek 开放平台',
+        platformCount: '3 项',
+        platformUsage: '用量与账单',
+        platformCreateKey: '获取专属 Key',
+        platformTopUp: '账户充值',
+        secDisplay: '显示',
+        rowTheme: '外观',
+        themeLight: '日间',
+        themeDark: '暗夜',
+        rowLang: '应用语言',
+        rowHaptics: '触感反馈',
+        secMonitoring: '监控',
+        rowThreshold: '低余额警戒线',
+        rowInterval: '后台同步周期',
+        intervalManual: '手动',
+        rowNotify: '低余额系统通知',
+        rowMask: '隐藏小组件金额',
+        secCredentials: '凭据',
+        rowRemoveKey: '移除 API 密钥',
+        secAbout: '关于',
+        rowVersion: '版本',
+        checkUpdate: '检查更新',
+        rowRepo: 'GitHub 仓库',
+        tabBalance: '余额',
+        tabSettings: '设置',
+        matrixTitle: '全网格桌面小组件 & 控制中心快捷图块',
+        matrixSub: 'Jetpack Glance 自适应排版 · Space Grotesk 可变字体 · 支持轻触 5 秒明文预览',
+        tagTimestamp: '时间戳',
+        tagTile: '下拉一键同步',
+        tileMaskedLabel: '隐私脱敏态',
+        tagTray: '内嵌双栏明细',
+        labelAlert: '低余额警戒态',
+        tagTall: '纵向明细排版',
+        posterMeta: '开源 Android Glance 小组件 & 伴生应用',
+        posterHeadline: 'DeepSeek API 余额，<br>桌面一眼直达。',
+        posterLead: '专为开发者打造的极简开源监控工具。2×1 到 4×4 自适应网格、轻触 5 秒防窥遮罩、快捷图块一键刷新与本机硬件级密钥加密。',
+        specKey: 'Android KeyStore (AES-256) · 无后端',
+        specMask: '¥•••• 几何遮罩 · 点按临时亮明文',
+        specPower: '零后台唤醒 · 快捷图块 / WorkManager',
+        specStack: 'Kotlin · Glance · 120Hz · 中英双语',
+        dualTitle: '从桌面小组件到伴生应用，<br>极简、私密、零多余唤醒。',
+        dualSub: '采用纯本地 KeyStore 加密与手动优先低功耗策略。轻触小组件 5 秒防窥明文、快捷图块后台静默同步、独立中英文标签与低额通知一应俱全。'
+      },
+      en: {
+        exportBtn: 'Export PNG',
+        overviewTitle: 'Balance Overview',
+        addWidget: 'Add Widget',
+        lowBadge: 'LOW',
+        sampleBadge: 'DEMO',
+        widgetAvailable: 'Available',
+        widgetGranted: 'Granted',
+        widgetTopUp: 'Top-up',
+        apiKeyTitle: 'API Key',
+        keyConfigured: 'Configured',
+        keyNotSet: 'Not Set',
+        keyChange: 'Change',
+        platformTitle: 'DeepSeek Platform',
+        platformCount: '3 links',
+        platformUsage: 'Usage & Billing',
+        platformCreateKey: 'Create Dedicated Key',
+        platformTopUp: 'Top Up',
+        secDisplay: 'Display',
+        rowTheme: 'Appearance',
+        themeLight: 'Light',
+        themeDark: 'Dark',
+        rowLang: 'Language',
+        rowHaptics: 'Haptic Feedback',
+        secMonitoring: 'Monitoring',
+        rowThreshold: 'Low-Balance Alert',
+        rowInterval: 'Background Sync',
+        intervalManual: 'Manual',
+        rowNotify: 'Low-Balance Notifications',
+        rowMask: 'Mask Widget Amounts',
+        secCredentials: 'Credentials',
+        rowRemoveKey: 'Remove API Key',
+        secAbout: 'About',
+        rowVersion: 'Version',
+        checkUpdate: 'Check',
+        rowRepo: 'GitHub Repository',
+        tabBalance: 'Balance',
+        tabSettings: 'Settings',
+        matrixTitle: 'Adaptive Home Screen Widgets & Quick Settings Tile',
+        matrixSub: 'Jetpack Glance layouts · Space Grotesk variable font · Tap widget for 5s reveal',
+        tagTimestamp: 'Timestamp',
+        tagTile: 'Shade Sync',
+        tileMaskedLabel: 'Masked Mode',
+        tagTray: 'Breakdown Tray',
+        labelAlert: 'Low-Balance Alert',
+        tagTall: 'Tall Grid',
+        posterMeta: 'Open-Source Android Glance Widget & Companion App',
+        posterHeadline: 'Your DeepSeek API<br>balance, at a glance.',
+        posterLead: 'A 2.89 MB open-source Android monitor built for AI developers. Responsive 2×1–4×4 widgets, 5-second privacy peek, Quick Settings tile, and hardware Keystore encryption.',
+        specKey: 'Android KeyStore (AES-256) · Zero Backend',
+        specMask: '¥•••• dot mask · Tap for 5s reveal',
+        specPower: 'Manual-first · Zero background wakeups',
+        specStack: 'Kotlin · Glance · 120Hz · EN / 中文',
+        dualTitle: 'Privacy-first widgets paired<br>with a 120Hz Linen Cobalt app.',
+        dualSub: 'Hardware-encrypted API key storage, zero-shift masked typography, Quick Settings tile sync, bilingual widget labels, and custom low-balance alerts.'
+      }
+    };
+
     let currentView = 'app';
+    let currentPhoneTab = 0;
+    let currentLang = 'zh';
+    let currentTheme = 'light';
     let currentCurrency = '¥';
-    let currentBalanceState = 'normal';
+    let currentState = 'normal';
+    let isMasked = false;
     let is2x2 = true;
+    let currentTime = '17:40';
 
     function switchView(viewId) {
       currentView = viewId;
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.view-container').forEach(v => v.classList.remove('active'));
+      document.getElementById('tab-view-' + viewId).classList.add('active');
+      document.getElementById('view-' + viewId).classList.add('active');
+    }
 
-      if (viewId === 'app') {
-        document.querySelectorAll('.tab-btn')[0].classList.add('active');
-        document.getElementById('view-app').classList.add('active');
-      } else if (viewId === 'matrix') {
-        document.querySelectorAll('.tab-btn')[1].classList.add('active');
-        document.getElementById('view-matrix').classList.add('active');
-      } else if (viewId === 'poster') {
-        document.querySelectorAll('.tab-btn')[2].classList.add('active');
-        document.getElementById('view-poster').classList.add('active');
-      }
+    function switchPhoneTab(tabIndex) {
+      currentPhoneTab = tabIndex;
+      document.getElementById('phone-pane-balance').classList.toggle('active', tabIndex === 0);
+      document.getElementById('phone-pane-settings').classList.toggle('active', tabIndex === 1);
+      document.getElementById('pill-tab-0').classList.toggle('active', tabIndex === 0);
+      document.getElementById('pill-tab-1').classList.toggle('active', tabIndex === 1);
+      document.getElementById('btn-subtab-balance').classList.toggle('active', tabIndex === 0);
+      document.getElementById('btn-subtab-settings').classList.toggle('active', tabIndex === 1);
+      updatePhoneTopTitle();
+    }
+
+    function updatePhoneTopTitle() {
+      const dict = I18N[currentLang];
+      document.getElementById('phone-top-title').innerText = currentPhoneTab === 0 ? dict.tabBalance : dict.tabSettings;
     }
 
     function setTheme(theme) {
+      currentTheme = theme;
       document.body.className = theme === 'dark' ? 'theme-dark' : 'theme-light';
-      document.getElementById('btn-dark').classList.toggle('active', theme === 'dark');
       document.getElementById('btn-light').classList.toggle('active', theme === 'light');
+      document.getElementById('btn-dark').classList.toggle('active', theme === 'dark');
+      const dict = I18N[currentLang];
+      document.getElementById('settings-theme-val').innerText = theme === 'dark' ? dict.themeDark : dict.themeLight;
+    }
+
+    function setLang(lang) {
+      currentLang = lang;
+      document.getElementById('btn-lang-zh').classList.toggle('active', lang === 'zh');
+      document.getElementById('btn-lang-en').classList.toggle('active', lang === 'en');
+      document.getElementById('settings-lang-val').innerText = lang === 'zh' ? '中文' : 'English';
+      const dict = I18N[lang];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key] !== undefined) {
+          el.innerHTML = dict[key];
+        }
+      });
+      document.getElementById('settings-theme-val').innerText = currentTheme === 'dark' ? dict.themeDark : dict.themeLight;
+      updatePhoneTopTitle();
+      renderData();
     }
 
     function setBalanceState(state) {
-      currentBalanceState = state;
-      document.getElementById('btn-normal').classList.toggle('active', state === 'normal');
-      document.getElementById('btn-low').classList.toggle('active', state === 'low');
-      document.getElementById('btn-unconfig').classList.toggle('active', state === 'unconfigured');
-
-      const card = document.getElementById('main-preview-widget');
-      const heroInt = document.getElementById('hero-int');
-      const heroDec = document.getElementById('hero-dec');
-      const granted = document.getElementById('val-granted');
-      const toppedUp = document.getElementById('val-topped-up');
-      const keyStatusText = document.getElementById('key-status-text');
-      const maskedKey = document.getElementById('masked-key-display');
-
-      if (state === 'normal') {
-        card.classList.remove('warning-state');
-        heroInt.innerText = '128';
-        heroDec.innerText = '.45';
-        granted.innerText = currentCurrency + '10.00';
-        toppedUp.innerText = currentCurrency + '118.45';
-        keyStatusText.innerText = '已配置';
-        maskedKey.innerText = 'sk-••••••••••••••••3a8f';
-        updateMatrixNumbers('128', '.45');
-      } else if (state === 'low') {
-        card.classList.add('warning-state');
-        heroInt.innerText = '2';
-        heroDec.innerText = '.30';
-        granted.innerText = currentCurrency + '0.00';
-        toppedUp.innerText = currentCurrency + '2.30';
-        keyStatusText.innerText = '低额告警';
-        maskedKey.innerText = 'sk-••••••••••••••••3a8f';
-        updateMatrixNumbers('2', '.30');
-      } else if (state === 'unconfigured') {
-        card.classList.remove('warning-state');
-        heroInt.innerText = '--';
-        heroDec.innerText = '.--';
-        granted.innerText = '—';
-        toppedUp.innerText = '—';
-        keyStatusText.innerText = '未配置';
-        maskedKey.innerText = '未配置 API 密钥';
-        updateMatrixNumbers('--', '.--');
-      }
-    }
-
-    function updateMatrixNumbers(intStr, decStr) {
-      document.querySelectorAll('.matrix-int').forEach(el => el.innerText = intStr);
-      document.querySelectorAll('.matrix-dec').forEach(el => el.innerText = decStr);
+      currentState = state;
+      document.getElementById('btn-state-normal').classList.toggle('active', state === 'normal');
+      document.getElementById('btn-state-low').classList.toggle('active', state === 'low');
+      document.getElementById('btn-state-unconfig').classList.toggle('active', state === 'unconfigured');
+      renderData();
     }
 
     function setCurrency(symbol, code) {
       currentCurrency = symbol;
       document.getElementById('btn-cny').classList.toggle('active', code === 'CNY');
       document.getElementById('btn-usd').classList.toggle('active', code === 'USD');
-      document.getElementById('btn-eur').classList.toggle('active', code === 'EUR');
-
-      document.querySelectorAll('.currency-symbol').forEach(el => el.innerText = symbol);
-      if (currentBalanceState === 'normal') {
-        document.getElementById('val-granted').innerText = symbol + '10.00';
-        document.getElementById('val-topped-up').innerText = symbol + '118.45';
-      }
+      document.querySelectorAll('.cur-sym-bindable').forEach(el => { el.innerText = symbol; });
+      const tVal = document.getElementById('settings-threshold-val');
+      tVal.innerText = symbol + tVal.innerText.replace(/^[^\d]+/, '');
+      renderData();
     }
 
-    function setBalanceCustom(val) {
-      document.querySelectorAll('.sheet-chip').forEach(c => c.classList.remove('active'));
-      event.target.classList.add('active');
+    function toggleMaskMode() {
+      isMasked = !isMasked;
+      document.getElementById('btn-mask').classList.toggle('active', isMasked);
+      document.getElementById('settings-mask-switch').classList.toggle('on', isMasked);
+      renderData();
     }
 
     function toggleAppPreviewSize() {
       is2x2 = !is2x2;
-      const box = document.getElementById('app-preview-card-box');
-      const badge = document.getElementById('preview-size-badge');
-      if (is2x2) {
-        box.className = 'app-preview-box size-2x2';
-        badge.innerText = '2 × 2';
+      document.getElementById('app-preview-card-box').classList.toggle('is-2x1', !is2x2);
+      document.getElementById('preview-size-badge').innerText = is2x2 ? '2 × 2' : '2 × 1';
+    }
+
+    function togglePhoneFrame(show) {
+      document.getElementById('phone-container').classList.toggle('pure-mode', !show);
+      document.getElementById('btn-frame-on').classList.toggle('active', show);
+      document.getElementById('btn-frame-off').classList.toggle('active', !show);
+    }
+
+    function toggleAccordion(id) {
+      document.getElementById(id).classList.toggle('open');
+    }
+
+    function selectThreshold(btn, val) {
+      btn.parentElement.querySelectorAll('.seg-item').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('settings-threshold-val').innerText = currentCurrency + val;
+    }
+
+    function selectInterval(btn, label) {
+      btn.parentElement.querySelectorAll('.seg-item').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const vEl = document.getElementById('settings-interval-val');
+      if (label === 'manual') {
+        vEl.setAttribute('data-i18n', 'intervalManual');
+        vEl.innerText = I18N[currentLang].intervalManual;
       } else {
-        box.className = 'app-preview-box size-2x1';
-        badge.innerText = '2 × 1';
+        vEl.removeAttribute('data-i18n');
+        vEl.innerText = label;
       }
     }
 
-    function togglePhoneFrame(showFrame) {
-      const phone = document.getElementById('phone-container');
-      const btnOn = document.getElementById('btn-frame-on');
-      const btnOff = document.getElementById('btn-frame-off');
-      if (showFrame) {
-        phone.classList.remove('pure-mode');
-        btnOn.classList.add('active');
-        btnOff.classList.remove('active');
+    function simulateRefresh() {
+      const now = new Date();
+      currentTime = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('live-status-time').innerText = currentTime;
+      renderData();
+    }
+
+    function dotsHtml(small) {
+      if (small) {
+        return '<span class="masked-dots-sm"><span class="masked-dot-sm"></span><span class="masked-dot-sm"></span><span class="masked-dot-sm"></span><span class="masked-dot-sm"></span></span>';
+      }
+      return '<span class="masked-dots"><span class="masked-dot-lg"></span><span class="masked-dot-lg"></span><span class="masked-dot-lg"></span><span class="masked-dot-lg"></span></span>';
+    }
+
+    function renderData() {
+      const dict = I18N[currentLang];
+      const sym = currentCurrency;
+      let intStr = '128', decStr = '.45', gStr = '10.00', tStr = '118.45';
+      if (currentState === 'low') {
+        intStr = '2'; decStr = '.30'; gStr = '0.00'; tStr = '2.30';
+      } else if (currentState === 'unconfigured') {
+        intStr = '128'; decStr = '.45'; gStr = '10.00'; tStr = '118.45';
+      }
+
+      document.querySelectorAll('.state-bindable').forEach(card => {
+        card.classList.toggle('warning-state', currentState === 'low');
+        card.classList.toggle('unconfig-state', currentState === 'unconfigured');
+      });
+
+      const showMasked = isMasked;
+      document.querySelectorAll('.hero-figure-bindable').forEach(el => {
+        if (showMasked) {
+          el.innerHTML = `<span class="hero-sym">${sym}</span>${dotsHtml(false)}`;
+        } else {
+          el.innerHTML = `<span class="hero-sym">${sym}</span><span class="hero-int">${intStr}</span><span class="hero-dec">${decStr}</span>`;
+        }
+      });
+
+      document.querySelectorAll('.granted-bindable').forEach(el => {
+        el.innerHTML = showMasked ? `<span class="tray-val-sym">${sym}</span>${dotsHtml(true)}` : `<span class="tray-val-sym">${sym}</span>${gStr}`;
+      });
+
+      document.querySelectorAll('.topped-bindable').forEach(el => {
+        el.innerHTML = showMasked ? `<span class="tray-val-sym">${sym}</span>${dotsHtml(true)}` : `<span class="tray-val-sym">${sym}</span>${tStr}`;
+      });
+
+      document.querySelectorAll('.eye-icon-bindable').forEach(svgEl => {
+        svgEl.setAttribute('viewBox', '0 0 24 24');
+        svgEl.innerHTML = showMasked ? EYE_CLOSED_SVG : EYE_OPEN_SVG;
+      });
+
+      document.querySelectorAll('.time-sync-label').forEach(el => { el.innerText = currentTime; });
+      document.querySelectorAll('.updated-sync-label').forEach(el => {
+        el.innerText = currentLang === 'zh' ? `更新于 ${currentTime}` : `Updated ${currentTime}`;
+      });
+
+      document.querySelectorAll('.qs-tile-bindable').forEach(el => {
+        el.innerText = showMasked ? `${sym}••••` : `${sym}${intStr}${decStr}`;
+      });
+      document.querySelectorAll('.qs-masked-bindable').forEach(el => {
+        el.innerText = `${sym}••••`;
+      });
+
+      const keyTxt = document.getElementById('app-key-status-txt');
+      const keyPill = document.getElementById('app-key-status-pill');
+      if (currentState === 'unconfigured') {
+        keyTxt.innerText = dict.keyNotSet;
+        keyPill.style.background = 'var(--well)';
+        keyPill.style.color = 'var(--secondary)';
+        document.querySelectorAll('.key-mask-bindable').forEach(el => { el.innerText = dict.keyNotSet; });
       } else {
-        phone.classList.add('pure-mode');
-        btnOn.classList.remove('active');
-        btnOff.classList.add('active');
+        keyTxt.innerText = dict.keyConfigured;
+        keyPill.style.background = 'var(--success-soft)';
+        keyPill.style.color = 'var(--success)';
+        document.querySelectorAll('.key-mask-bindable').forEach(el => { el.innerText = 'sk-••••••e55c'; });
       }
     }
 
-    function toggleSettingsSheet(open) {
-      const backdrop = document.getElementById('sheet-backdrop');
-      if (open) {
-        backdrop.classList.add('open');
-      } else {
-        backdrop.classList.remove('open');
-      }
-    }
-
-    function simulateRefresh(btn) {
-      const time = new Date().toTimeString().substring(0, 5);
-      document.getElementById('widget-last-time').innerText = time;
-      document.getElementById('live-status-time').innerText = time;
-      const refreshBtn = btn || document.querySelector('.widget-refresh-btn');
-      refreshBtn.style.transform = 'rotate(360deg)';
-      refreshBtn.style.transition = 'transform 0.6s ease';
-      setTimeout(() => {
-        refreshBtn.style.transform = '';
-        refreshBtn.style.transition = '';
-      }, 600);
-    }
-
-    // High-resolution Canvas Capture
     async function exportCurrentView() {
-      let targetElement;
-      let filename = 'deepseek-widget-promo';
-
-      if (currentView === 'app') {
-        targetElement = document.getElementById('capture-app-target');
-        filename = 'deepseek-balance-app-ui';
-      } else if (currentView === 'matrix') {
-        targetElement = document.getElementById('capture-matrix-target');
-        filename = 'deepseek-glance-widgets-matrix';
-      } else if (currentView === 'poster') {
-        targetElement = document.getElementById('capture-poster-target');
-        filename = 'deepseek-balance-social-hero';
+      const targetMap = {
+        app: ['capture-app-target', 'deepseek-balance-app'],
+        matrix: ['capture-matrix-target', 'deepseek-balance-widgets'],
+        poster: ['capture-poster-target', 'deepseek-balance-x-poster'],
+        dual: ['capture-dual-target', 'deepseek-balance-x-dual'],
+      };
+      const [id, name] = targetMap[currentView];
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (typeof html2canvas === 'undefined') {
+        alert(currentLang === 'zh' ? '导出组件尚未就绪，请检查网络或稍等几秒再试' : 'Export library is still loading. Check network or retry in a few seconds.');
+        return;
       }
-
-      if (!targetElement) return;
-
-      const exportBtn = document.querySelector('.action-export');
-      const oldText = exportBtn.innerHTML;
-      exportBtn.innerText = '⏳ 正在超清光栅化…';
-
+      const btn = document.querySelector('.action-export');
+      const prev = btn.innerHTML;
+      btn.innerText = currentLang === 'zh' ? '正在导出…' : 'Exporting…';
+      document.body.classList.add('is-exporting');
       try {
-        const canvas = await html2canvas(targetElement, {
-          scale: 3, // 3x Retina Super-sampling (4K Crisp Output)
+        const canvas = await html2canvas(el, {
+          scale: currentView === 'app' || currentView === 'matrix' ? 3 : 2,
           useCORS: true,
           backgroundColor: null,
-          logging: false
+          logging: false,
         });
-
         const link = document.createElement('a');
-        link.download = `${filename}-${Date.now()}.png`;
+        link.download = `${name}-${currentTheme}-${currentLang}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
-      } catch (e) {
-        alert('导出失败，请检查浏览器安全策略或直接使用系统截图：' + e.message);
+      } catch (err) {
+        alert((currentLang === 'zh' ? '导出失败：' : 'Export failed: ') + err.message);
       } finally {
-        exportBtn.innerHTML = oldText;
+        document.body.classList.remove('is-exporting');
+        btn.innerHTML = prev;
       }
     }
+
+    const REFRESH_SVG = '<path d="M21.5,2v6h-6M21.34,15.57a10,10 0,1 1,-0.57,-8.38" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />';
+    const EYE_OPEN_SVG = '<path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2" />';
+    const EYE_CLOSED_SVG = '<path d="M3 3l18 18M10.58 10.58a2 2 0 0 0 2.84 2.84M9.88 5.09A10.4 10.4 0 0 1 12 4.88c6.2 0 10 7.12 10 7.12a18.8 18.8 0 0 1-3.16 4.19M6.61 6.61A18.7 18.7 0 0 0 2 12s3.8 7.12 10 7.12c1.6 0 3.06-.37 4.38-.98" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />';
+
+    function buildAppIconSvg(idx) {
+      return `
+        <defs>
+          <linearGradient id="cbGrad${idx}" x1="10%" y1="8%" x2="92%" y2="95%">
+            <stop offset="0%" stop-color="#6280FF" />
+            <stop offset="52%" stop-color="#3B5BFD" />
+            <stop offset="100%" stop-color="#2538B8" />
+          </linearGradient>
+          <linearGradient id="prGrad${idx}" x1="50%" y1="0%" x2="50%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF" />
+            <stop offset="100%" stop-color="#F0F5FE" />
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="108" height="108" rx="26" fill="url(#cbGrad${idx})" />
+        <rect x="30" y="32" width="48" height="48" rx="11" fill="rgba(9,20,71,0.16)" />
+        <rect x="30" y="30" width="48" height="48" rx="11" fill="url(#prGrad${idx})" />
+        <circle cx="38" cy="39" r="3.6" fill="rgba(59,91,253,0.12)" />
+        <circle cx="38" cy="39" r="2.1" fill="#3B5BFD" />
+        <rect x="42.5" y="37.8" width="14" height="2.4" rx="1.2" fill="#BAC6E2" />
+        <rect x="36" y="45.5" width="21.5" height="7" rx="3.5" fill="#101521" />
+        <rect x="60" y="47" width="11.5" height="5.5" rx="2.75" fill="#68748D" />
+        <rect x="35.5" y="57.5" width="37" height="15" rx="5.5" fill="#E7EEF9" stroke="#D2DCF0" stroke-width="0.7" />
+        <rect x="39.5" y="63" width="10.5" height="4" rx="2" fill="#3B5BFD" />
+        <rect x="53.6" y="61" width="0.8" height="8" fill="#C4D0E5" />
+        <rect x="58" y="63" width="10.5" height="4" rx="2" fill="#7A869F" />
+      `;
+    }
+
+    // Inline SVG geometry directly into each <svg> so html2canvas exports icons crisply
+    function hydrateInlineSvgs() {
+      let iconIdx = 0;
+      document.querySelectorAll('use').forEach(useEl => {
+        const href = useEl.getAttribute('href');
+        const svgEl = useEl.closest('svg');
+        if (!svgEl) return;
+        if (href === '#app-icon-symbol') {
+          svgEl.setAttribute('viewBox', '0 0 108 108');
+          svgEl.innerHTML = buildAppIconSvg(iconIdx++);
+        } else if (href === '#refresh-icon-symbol') {
+          svgEl.setAttribute('viewBox', '0 0 24 24');
+          svgEl.innerHTML = REFRESH_SVG;
+        } else if (href === '#eye-open-symbol') {
+          svgEl.setAttribute('viewBox', '0 0 24 24');
+          svgEl.innerHTML = EYE_OPEN_SVG;
+        } else if (href === '#eye-closed-symbol') {
+          svgEl.setAttribute('viewBox', '0 0 24 24');
+          svgEl.innerHTML = EYE_CLOSED_SVG;
+        }
+      });
+    }
+
+    hydrateInlineSvgs();
+    renderData();
   </script>
 </body>
 </html>
