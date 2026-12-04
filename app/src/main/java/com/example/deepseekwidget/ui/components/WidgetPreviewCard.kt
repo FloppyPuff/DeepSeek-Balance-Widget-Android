@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -221,25 +220,15 @@ fun WidgetPreviewCard(
     }
 
     val previewCardShadowModifier = if (!colors.isDark) {
-        listOf(
-            Shadow(
+        Modifier.dropShadow(
+            shape = LinenCobaltRadius.CardShape,
+            shadow = Shadow(
                 radius = 12.dp,
                 color = colors.ink,
                 offset = DpOffset(0.dp, 4.dp),
-                alpha = 0.045f,
+                alpha = 0.055f,
             ),
-            Shadow(
-                radius = 2.5.dp,
-                color = colors.ink,
-                offset = DpOffset(0.dp, 1.dp),
-                alpha = 0.025f,
-            ),
-        ).fold<Shadow, Modifier>(Modifier) { acc, shadowSpec ->
-            acc.dropShadow(
-                shape = LinenCobaltRadius.CardShape,
-                shadow = shadowSpec,
-            )
-        }
+        )
     } else {
         Modifier
     }
@@ -290,6 +279,8 @@ fun WidgetPreviewCard(
             primaryColorInt,
             secondaryColorInt,
             isMasked,
+            density.density,
+            density.fontScale,
         ) {
             BalanceTypographyRenderer.renderBalanceBitmap(
                 context = context,

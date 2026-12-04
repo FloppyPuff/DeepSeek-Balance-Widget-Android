@@ -26,6 +26,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.pager.HorizontalPager
@@ -67,7 +68,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
@@ -92,22 +93,16 @@ import com.example.deepseekwidget.ui.components.AboutDisclaimerDialog
 import com.example.deepseekwidget.ui.components.LinenFloatingTabBar
 import com.example.deepseekwidget.ui.components.RemoveKeyDialog
 import com.example.deepseekwidget.ui.components.UpdateDialog
-import com.example.deepseekwidget.ui.components.rememberFrostedGlassBlurStyle
 import com.example.deepseekwidget.ui.haptics.LocalLinenHaptics
 import com.example.deepseekwidget.ui.haptics.rememberLinenHapticController
 import com.example.deepseekwidget.ui.screens.BalanceScreen
 import com.example.deepseekwidget.ui.screens.SettingsScreen
 import com.example.deepseekwidget.ui.theme.DeepSeekTheme
-import com.example.deepseekwidget.ui.theme.LinenCobaltRadius
 import com.example.deepseekwidget.ui.theme.LinenCobaltTypography
 import com.example.deepseekwidget.ui.theme.LinenMotion
 import com.example.deepseekwidget.ui.theme.LinenUiFont
 import com.example.deepseekwidget.ui.theme.LocalLinenColors
 import com.example.deepseekwidget.ui.theme.rememberReducedMotion
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.blur.hazeBlur
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -151,7 +146,6 @@ fun MainScreen(viewModel: MainViewModel) {
     val keyboard = LocalSoftwareKeyboardController.current
     val clipboardManager = LocalClipboardManager.current
     val snackbarHostState = remember { SnackbarHostState() }
-    val hazeState = rememberHazeState()
     val reducedMotion = rememberReducedMotion()
     val haptics = rememberLinenHapticController(enabled = uiState.isHapticFeedbackEnabled)
     val currentHaptics by rememberUpdatedState(haptics)
@@ -346,21 +340,34 @@ fun MainScreen(viewModel: MainViewModel) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black),
+            .drawBehind {
+                if (backdropScale < 0.999f) {
+                    drawRect(Color.Black)
+                }
+            },
     ) {
-        CompositionLocalProvider(LocalLinenHaptics provides haptics) {
-        val backdropCornerDp = ((1f - backdropScale) / 0.04f * 24f).coerceIn(0f, 24f).dp
+        CompositionLocalProvider(
+            LocalLinenHaptics provides haptics,
+            LocalOverscrollFactory provides null,
+        ) {
+        val isDialogScaling = shouldShrinkBackdrop || backdropScale < 0.999f
+        val dialogBackdropModifier = if (isDialogScaling) {
+            val backdropCornerDp = ((1f - backdropScale) / 0.04f * 24f).coerceIn(0f, 24f).dp
+            Modifier.graphicsLayer {
+                scaleX = backdropScale
+                scaleY = backdropScale
+                if (backdropCornerDp.value > 0.1f) {
+                    shape = RoundedCornerShape(backdropCornerDp)
+                    clip = true
+                }
+            }
+        } else {
+            Modifier
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = backdropScale
-                    scaleY = backdropScale
-                    if (backdropCornerDp.value > 0.1f) {
-                        shape = RoundedCornerShape(backdropCornerDp)
-                        clip = true
-                    }
-                }
+                .then(dialogBackdropModifier)
                 .background(colors.paper),
         ) {
             var lastSnackbarData by remember { mutableStateOf<SnackbarData?>(null) }
@@ -374,10 +381,8 @@ fun MainScreen(viewModel: MainViewModel) {
             val suppressTopTitle = toastVisible
             HorizontalPager(
                 state = pagerState,
-                beyondViewportPageCount = 1,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .hazeSource(state = hazeState),
+                beyondViewportPageCount = 0,
+                modifier = Modifier.fillMaxSize(),
             ) { tabIndex ->
             if (tabIndex == 0) {
                 BalanceScreen(
@@ -470,7 +475,6 @@ fun MainScreen(viewModel: MainViewModel) {
                     }
                 }
             },
-            hazeState = hazeState,
             swipePositionProvider = {
                 (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f)
             },
@@ -478,13 +482,9 @@ fun MainScreen(viewModel: MainViewModel) {
             modifier = Modifier.align(Alignment.BottomCenter),
         )
 
-        // 顶部居中轻量磨砂玻璃提示微胶囊（避开底部导航胶囊与展开面板）
-        val toastBlurStyle = rememberFrostedGlassBlurStyle(
-            blurRadius = 16.dp,
-            lightTintAlpha = 0.92f,
-            darkTintAlpha = 0.92f,
-            fallbackAlpha = 0.97f,
-            backgroundBase = if (colors.isDark) colors.floatingBar else Color.White,
+        // 顶部居中高不透明度纯色提示微胶囊（避免外层常驻 hazeSource 抓取整页）
+        val toastBg = (if (colors.isDark) colors.floatingBar else Color.White).copy(
+            alpha = if (colors.isDark) 0.96f else 0.97f,
         )
         SnackbarHost(
             hostState = snackbarHostState,
@@ -530,22 +530,15 @@ fun MainScreen(viewModel: MainViewModel) {
                     else -> Color(0xFF10B981)
                 }
                 val toastShadow = if (!colors.isDark) {
-                    listOf(
-                        Shadow(
+                    Modifier.dropShadow(
+                        shape = CircleShape,
+                        shadow = Shadow(
                             radius = 12.dp,
                             color = Color(0xFF0F1115),
                             offset = DpOffset(0.dp, 4.dp),
                             alpha = 0.10f,
                         ),
-                        Shadow(
-                            radius = 3.dp,
-                            color = Color(0xFF0F1115),
-                            offset = DpOffset(0.dp, 1.dp),
-                            alpha = 0.045f,
-                        ),
-                    ).fold<Shadow, Modifier>(Modifier) { acc, spec ->
-                        acc.dropShadow(shape = CircleShape, shadow = spec)
-                    }
+                    )
                 } else {
                     Modifier.dropShadow(
                         shape = CircleShape,
@@ -569,11 +562,7 @@ fun MainScreen(viewModel: MainViewModel) {
                             .widthIn(max = 310.dp)
                             .defaultMinSize(minHeight = 36.dp)
                             .then(toastShadow)
-                            .clip(CircleShape)
-                            .hazeBlur(
-                                input = HazeInput.Sources(hazeState),
-                                style = toastBlurStyle,
-                            )
+                            .background(toastBg, CircleShape)
                             .border(1.dp, toastBorder, CircleShape)
                             .padding(horizontal = 13.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,

@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.6.1] - 2026-12-04
+
+### 滚动帧率与低功耗滑屏优化
+- **移除列表实时背景模糊与全局离屏 FBO 越界拉伸**：取消吸顶栏、悬浮导航胶囊与提示微胶囊的 `haze` 实时背景采集并移除 `dev.chrisbanes.haze` 依赖，改为单层绘制纯色顶栏（`.drawBehind` 覆盖状态栏区域，消除大标题缩放透字）、2 段平滑底部渐隐遮罩与高不透明度悬浮条；根容器关闭系统 `AndroidEdgeEffectOverscrollEffect` 全屏离屏拉伸，主屏 `HorizontalPager` 收敛为 `beyondViewportPageCount = 0` 并配合 `BalanceTypographyRenderer` 单槽位像素密度/字体缩放缓存降低切页重绘开销。
+- **全组件绘制与读状态阶段收敛**：去除可滚动分组卡片、分段胶囊与预览卡多余投影及冗余 `.clip(...)`、`RenderNode` 嵌套；开关、分割线、折叠指示箭头与折线图标重构为直接绘制或 `graphicsLayer` 动画；将滚动进度、`dropShadow` 触发与弹窗景深缩放的连续状态读取统一延后至绘制/图层/派生状态阶段，降低中低频滑屏与无障碍服务激活时的每帧渲染耗时。
+
+### 悬浮导航胶囊阴影精修
+- **预渲染对称柔和阴影**：浅色模式底部双 Tab 悬浮胶囊改为 `remember` 预渲染的 `0.22×` 高斯 `BlurMaskFilter` 阴影位图（居中 `8dp` 柔光 + `2dp` 垂直落差，低开销双线性贴图），修复单层几何阴影边缘偏移、生硬与同心环阶梯瑕疵。
+
 ## [v1.6.0] - 2026-12-03
 
 ### 双语支持与品牌桌面图标重塑

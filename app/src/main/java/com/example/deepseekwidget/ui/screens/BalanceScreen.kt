@@ -56,6 +56,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -105,8 +106,6 @@ import com.example.deepseekwidget.ui.theme.LinenMotion
 import com.example.deepseekwidget.ui.theme.LocalLinenColors
 import com.example.deepseekwidget.ui.theme.appStr
 import com.example.deepseekwidget.ui.theme.rememberReducedMotion
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -137,11 +136,12 @@ fun BalanceScreen(
     val colors = LocalLinenColors.current
     val haptics = LocalLinenHaptics.current
     val reducedMotion = rememberReducedMotion()
-    val topHazeState = rememberHazeState()
     var platformExpanded by rememberSaveable { mutableStateOf(false) }
     val pullState = rememberPullToRefreshState()
     var wasPullThresholdReached by remember { mutableStateOf(false) }
-    val pullThresholdReached = pullState.distanceFraction >= 1f
+    val pullThresholdReached by remember(pullState) {
+        derivedStateOf { pullState.distanceFraction >= 1f }
+    }
 
     LaunchedEffect(pullThresholdReached, uiState.isLoading, uiState.isConfigured) {
         if (uiState.isConfigured && !uiState.isLoading && pullThresholdReached && !wasPullThresholdReached) {
@@ -158,9 +158,7 @@ fun BalanceScreen(
     }
 
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colors.paper),
+        modifier = modifier.fillMaxSize(),
     ) {
         PullToRefreshBox(
             isRefreshing = uiState.isLoading && uiState.isConfigured,
@@ -182,7 +180,6 @@ fun BalanceScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .hazeSource(state = topHazeState)
                     .imePadding()
                     .verticalScroll(scrollState),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -578,7 +575,6 @@ fun BalanceScreen(
         LinenCollapsingTopBar(
             title = appStr(R.string.tab_balance),
             scrollState = scrollState,
-            hazeState = topHazeState,
             suppressTitle = suppressTopTitle,
             modifier = Modifier.align(Alignment.TopCenter),
         )

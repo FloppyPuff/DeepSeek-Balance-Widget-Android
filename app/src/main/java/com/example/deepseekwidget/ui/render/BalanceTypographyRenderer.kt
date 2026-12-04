@@ -37,6 +37,19 @@ object BalanceTypographyRenderer {
     @Volatile
     private var cachedSemiBoldTypeface: Typeface? = null
 
+    private data class PreviewBitmapCacheKey(
+        val currencySymbol: String,
+        val balanceStr: String,
+        val primaryColor: Int,
+        val secondaryColor: Int,
+        val baseSizeSp: Float,
+        val density: Float,
+        val scaledDensity: Float,
+    )
+
+    @Volatile
+    private var cachedPreviewEntry: Pair<PreviewBitmapCacheKey, Bitmap>? = null
+
     private fun createVariableTypeface(
         context: Context,
         weight: Int,
@@ -109,6 +122,52 @@ object BalanceTypographyRenderer {
         baseSizeSp: Float = 44f,
         maxWidthPx: Int = Int.MAX_VALUE,
         maxHeightPx: Int = Int.MAX_VALUE,
+    ): Bitmap {
+        val cacheKey = if (maxWidthPx == Int.MAX_VALUE && maxHeightPx == Int.MAX_VALUE) {
+            val metrics = context.resources.displayMetrics
+            PreviewBitmapCacheKey(
+                currencySymbol = currencySymbol,
+                balanceStr = balanceStr,
+                primaryColor = primaryColor,
+                secondaryColor = secondaryColor,
+                baseSizeSp = baseSizeSp,
+                density = metrics.density,
+                scaledDensity = metrics.scaledDensity,
+            )
+        } else {
+            null
+        }
+        if (cacheKey != null) {
+            val cached = cachedPreviewEntry
+            if (cached != null && cached.first == cacheKey && !cached.second.isRecycled) {
+                return cached.second
+            }
+        }
+        val bitmap = renderBalanceBitmapInternal(
+            context = context,
+            currencySymbol = currencySymbol,
+            balanceStr = balanceStr,
+            primaryColor = primaryColor,
+            secondaryColor = secondaryColor,
+            baseSizeSp = baseSizeSp,
+            maxWidthPx = maxWidthPx,
+            maxHeightPx = maxHeightPx,
+        )
+        if (cacheKey != null) {
+            cachedPreviewEntry = cacheKey to bitmap
+        }
+        return bitmap
+    }
+
+    private fun renderBalanceBitmapInternal(
+        context: Context,
+        currencySymbol: String,
+        balanceStr: String,
+        primaryColor: Int,
+        secondaryColor: Int,
+        baseSizeSp: Float,
+        maxWidthPx: Int,
+        maxHeightPx: Int,
     ): Bitmap {
         val isMasked = balanceStr.contains("•") || balanceStr.contains("*")
         val parts = balanceStr.split(".")

@@ -8,7 +8,6 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -57,12 +56,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -93,8 +90,6 @@ import com.example.deepseekwidget.ui.theme.LinenCobaltTypography
 import com.example.deepseekwidget.ui.theme.LinenUiFont
 import com.example.deepseekwidget.ui.theme.LocalLinenColors
 import com.example.deepseekwidget.ui.theme.appStr
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 
 @Composable
 fun SettingsScreen(
@@ -120,7 +115,6 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalLinenColors.current
-    val topHazeState = rememberHazeState()
     val currencySymbol = uiState.balanceData?.currencySymbol ?: "¥"
     var expandedKey by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -167,14 +161,11 @@ fun SettingsScreen(
     }
 
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colors.paper),
+        modifier = modifier.fillMaxSize(),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .hazeSource(state = topHazeState)
                 .imePadding()
                 .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -463,7 +454,6 @@ fun SettingsScreen(
         LinenCollapsingTopBar(
             title = appStr(R.string.settings_title),
             scrollState = scrollState,
-            hazeState = topHazeState,
             suppressTitle = suppressTopTitle,
             modifier = Modifier.align(Alignment.TopCenter),
         )
@@ -551,39 +541,28 @@ private fun ThresholdLineGlyph(
         val w = size.width
         val h = size.height
 
+        val strokePx = 1.75.dp.toPx()
+        val baseStroke = strokePx * 0.9f
+
         // 水平低余额警戒基线
         drawLine(
             color = tint.copy(alpha = 0.45f),
             start = Offset(w * 0.14f, h * 0.80f),
             end = Offset(w * 0.86f, h * 0.80f),
-            strokeWidth = 1.75.dp.toPx() * 0.9f,
+            strokeWidth = baseStroke,
             cap = StrokeCap.Round,
         )
 
-        val strokePx = 1.75.dp.toPx()
-
-        // 均衡线宽的跌破折线与箭头
-        val trendPath = Path().apply {
-            moveTo(w * 0.16f, h * 0.28f)
-            lineTo(w * 0.44f, h * 0.56f)
-            lineTo(w * 0.58f, h * 0.42f)
-            lineTo(w * 0.82f, h * 0.66f)
-        }
-        drawPath(
-            path = trendPath,
-            color = tint,
-            style = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round),
-        )
-        val arrowPath = Path().apply {
-            moveTo(w * 0.65f, h * 0.66f)
-            lineTo(w * 0.82f, h * 0.66f)
-            lineTo(w * 0.82f, h * 0.49f)
-        }
-        drawPath(
-            path = arrowPath,
-            color = tint,
-            style = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round),
-        )
+        // 均衡线宽的跌破折线与箭头（直接线段绘制，零 Path 分配）
+        val p0 = Offset(w * 0.16f, h * 0.28f)
+        val p1 = Offset(w * 0.44f, h * 0.56f)
+        val p2 = Offset(w * 0.58f, h * 0.42f)
+        val p3 = Offset(w * 0.82f, h * 0.66f)
+        drawLine(color = tint, start = p0, end = p1, strokeWidth = strokePx, cap = StrokeCap.Round)
+        drawLine(color = tint, start = p1, end = p2, strokeWidth = strokePx, cap = StrokeCap.Round)
+        drawLine(color = tint, start = p2, end = p3, strokeWidth = strokePx, cap = StrokeCap.Round)
+        drawLine(color = tint, start = Offset(w * 0.65f, h * 0.66f), end = p3, strokeWidth = strokePx, cap = StrokeCap.Round)
+        drawLine(color = tint, start = p3, end = Offset(w * 0.82f, h * 0.49f), strokeWidth = strokePx, cap = StrokeCap.Round)
     }
 }
 
@@ -619,7 +598,11 @@ private fun VersionUpdateRow(
             )
         }
         Spacer(Modifier.width(LinenCobaltSpacing.iconTextGap))
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .semantics(mergeDescendants = true) {},
+        ) {
             Text(
                 text = appStr(R.string.version_row_title),
                 color = colors.ink,
