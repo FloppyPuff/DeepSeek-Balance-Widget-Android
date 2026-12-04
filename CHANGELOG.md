@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.6.2] - 2026-12-04
+
+### 图标矢量路径修复
+- **修复 `ic_refresh_minimal.xml` 越界斜线问题（closes #1）**：移除 `android:pathData` 末尾误留的相对线段 `l6.73,-5.19`（该线段由 `(20.77, 7.19)` 延伸至视口外 `(27.50, 2.00)`），彻底消除桌面小组件刷新按钮、下拉控制中心快捷图块与低余额通知小图标右上角穿出的多余斜线。
+
 ## [v1.6.1] - 2026-12-04
 
 ### 滚动帧率与低功耗滑屏优化
