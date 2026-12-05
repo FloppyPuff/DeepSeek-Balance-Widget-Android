@@ -3,7 +3,7 @@
 <h1>DeepSeek Balance</h1>
 
 <p><strong>A lightweight, privacy-first Android app &amp; Glance widget for monitoring your DeepSeek API balance.</strong></p>
-<p>Direct API connection · Hardware-backed Keystore encryption · One-tap privacy masking · ~2.89 MB APK</p>
+<p>Direct API connection · Hardware-backed Keystore encryption · One-tap privacy masking · ~2.91 MB APK</p>
 
 <p>
   <a href="https://github.com/FloppyPuff/DeepSeek-Balance-Widget-Android/releases/latest">
@@ -33,6 +33,7 @@
 - **Responsive Glance layouts**: Automatically adapts across compact strips (`2×1`, `3×1`, `4×1`), balanced `2×2` cards, and tall `2×4`–`4×4` layouts.
 - **Custom typography engine**: Uses a Canvas renderer with variable `Space Grotesk` (`SemiBold 600` integers / `Medium 500` decimals) so figures never clip on compact rows and keep zero vertical shift when toggling privacy mode.
 - **Breakdown & multi-currency**: Displays total available balance alongside a recessed **Granted / Top-up** tray, supporting both **CNY (`¥`)** and **USD (`$`)** (automatically prioritizes currencies with positive balances).
+- **Wide `3×2 / 4×2` two-column layout**: Both columns fill the card height — the balance stays vertically centred while the breakdown tray stretches, with spare height distributed between rows; `4×2` gets its own "label left / amount right" rows and a wider tray so the stretched layout has no hollow middle.
 
 ### 2. Zero-Shift Privacy Masking (`¥••••`)
 - **Hide amounts in public**: Mask balances across both home widgets and the companion app with neutral geometric dots (`¥••••`).
@@ -46,6 +47,7 @@
 - **Full bilingual UI & Light/Dark themes**: In-app language switcher (`System` / `中文` / `English`, integrated with Android 13+ `locales_config.xml`) plus independent **Widget Labels** (`Auto` / `中文` / `English`), paired with Linen Light & Obsidian Dark themes.
 - **Custom low-balance alerts & haptics**: Quick presets (`2 / 5 / 10 / 20 / 50`) or any custom threshold, red status beacon highlights, 24-hour anti-spam low-balance notifications, graded `LinenHaptics` feedback, and automatic Reduced Motion support.
 - **In-app GitHub Release updater**: Checks latest GitHub Releases (with a 24-hour auto-check cooldown) and downloads + launches the Android system installer directly via `FileProvider`.
+- **Refresh feedback & edge haptics**: Pulling draws a progress ring in the top capsule, which expands to "Syncing…" and resolves into a check/exclamation; on completion the card runs a diagonal shine sweep and a subtle rebound; scrolling into the top or bottom edge gives a light tick, and every tappable row (list rows, check-update, remove-key) shares the same haptic feedback.
 
 ---
 
@@ -57,7 +59,7 @@
 | **Direct Official Requests** | Connects directly to `https://api.deepseek.com/user/balance` — no backend, telemetry, or relay servers. Removing your key wipes credentials and cached balances locally. |
 | **Manual-First Sync** | Sync interval options: **Manual (default)**, `15m`, `30m`, `1h`, and `2h`. Manual mode cancels WorkManager periodic jobs and skips background wakeups. |
 | **Battery-Friendly Scheduling** | Auto-sync honors `RequiresBatteryNotLow`, adaptive flex windows, 15-minute exponential backoff, 15-second broadcast burst deduplication, Power Save mode checks, and automatic cancellation when no widgets are active. |
-| **Ultra-Compact Binary** | Shared low-footprint `OkHttpClient` pool (60s idle eviction) plus full R8 code & resource shrinking keeps the signed Release APK around **2.89 MB**. |
+| **Ultra-Compact Binary** | Shared low-footprint `OkHttpClient` pool (60s idle eviction) plus full R8 code & resource shrinking keeps the signed Release APK around **2.91 MB**. |
 
 ---
 
@@ -69,8 +71,11 @@
 - **Networking & JSON**: OkHttp `4.12.0` · Kotlin Coroutines `1.10.1` · Kotlinx Serialization `1.8.0`
 
 ```bash
-# Run unit tests (9 suites / 34 tests)
+# Run unit tests (12 suites / 63 tests)
 ./gradlew testDebugUnitTest
+
+# On-device UI smoke tests (3 tests, device required)
+./gradlew connectedDebugAndroidTest
 
 # Build R8-shrunk Release APK
 ./gradlew assembleRelease
