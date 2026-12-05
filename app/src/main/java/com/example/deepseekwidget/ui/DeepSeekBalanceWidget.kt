@@ -388,7 +388,14 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
 
         // Medium 宽尺寸采用左右分栏：左列给 Hero，右列给明细托盘，横向空间利用率最高
         val mediumSplit = !compactHeight && !isVeryTall && !isNarrow && hasBreakdown
-        val trayReserveDp = if (mediumSplit) 112.dp else 0.dp
+        // 4 列宽幅（≈280dp）比 3 列（≈210dp）多出约 70dp：把托盘加宽并改为「标签左 / 金额右」的两行式，
+        // 消化中部空洞；3 列仍沿用纵向托盘，保持原本更好的紧密度
+        val isWideSplit = mediumSplit && size.width >= 240.dp
+        val trayReserveDp = if (mediumSplit) {
+            if (isWideSplit) 132.dp else 112.dp
+        } else {
+            0.dp
+        }
         val splitGapDp = if (mediumSplit) 10.dp else 0.dp
         val heroWidthBudgetDp = if (mediumSplit) {
             (widthBudgetDp - trayReserveDp - splitGapDp).coerceAtLeast(72.dp)
@@ -538,6 +545,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                     isLoading = isLoading,
                     showBrandDot = showBrandDot,
                     showBrandName = showBrandName,
+                    timeInline = isWideSplit,
                 )
 
                 Spacer(modifier = GlanceModifier.height(if (isNarrow) 4.dp else 6.dp))
@@ -623,19 +631,37 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                             )
                         }
                         Spacer(modifier = GlanceModifier.width(splitGapDp))
-                        BreakdownTrayColumn(
-                            symbol = symbol,
-                            grantedLabel = grantedLabel,
-                            displayGranted = trayGranted,
-                            toppedUpLabel = toppedUpLabel,
-                            displayToppedUp = trayToppedUp,
-                            labelSizeSp = 9.5f,
-                            amountSizeSp = 14f,
-                            maxWidthPx = trayMaxWidthPx,
-                            horizontalPadding = 10.dp,
-                            verticalPadding = 8.dp,
-                            modifier = GlanceModifier.width(trayReserveDp),
-                        )
+                        if (isWideSplit) {
+                            // 宽幅：两行「标签左 · 金额右」，卡片更宽更扁，左右重心与左侧标签行对齐
+                            BreakdownTrayRows(
+                                symbol = symbol,
+                                grantedLabel = grantedLabel,
+                                displayGranted = trayGranted,
+                                toppedUpLabel = toppedUpLabel,
+                                displayToppedUp = trayToppedUp,
+                                labelSizeSp = 9.5f,
+                                amountSizeSp = 14f,
+                                maxWidthPx = trayMaxWidthPx,
+                                horizontalPadding = 10.dp,
+                                verticalPadding = 6.dp,
+                                rowGap = 6.dp,
+                                modifier = GlanceModifier.width(trayReserveDp),
+                            )
+                        } else {
+                            BreakdownTrayColumn(
+                                symbol = symbol,
+                                grantedLabel = grantedLabel,
+                                displayGranted = trayGranted,
+                                toppedUpLabel = toppedUpLabel,
+                                displayToppedUp = trayToppedUp,
+                                labelSizeSp = 9.5f,
+                                amountSizeSp = 14f,
+                                maxWidthPx = trayMaxWidthPx,
+                                horizontalPadding = 10.dp,
+                                verticalPadding = 8.dp,
+                                modifier = GlanceModifier.width(trayReserveDp),
+                            )
+                        }
                     }
                     Spacer(modifier = GlanceModifier.defaultWeight())
                 } else {
@@ -760,10 +786,14 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
         isLoading: Boolean,
         showBrandDot: Boolean,
         showBrandName: Boolean,
+        timeInline: Boolean,
     ) {
         val buttonSize = if (isNarrow) 21.dp else 23.dp
         val buttonIconSize = if (isNarrow) 11.dp else 12.dp
         val timeFontSize = lockedSp(LocalContext.current, 10f)
+        // 宽幅把时间戳并入品牌行（• DEEPSEEK · 21:25）：它表达的是「数据何时更新」，
+        // 与刷新按钮同属顶栏右端时反而离主金额最远；出现状态角标时退回右侧，避免品牌行拥挤
+        val inlineTime = timeInline && statusLabel == null
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -776,11 +806,23 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                 isNarrow = isNarrow,
                 showDot = showBrandDot,
                 showName = showBrandName,
-                modifier = GlanceModifier.defaultWeight(),
+                modifier = if (inlineTime) GlanceModifier else GlanceModifier.defaultWeight(),
             )
+            if (inlineTime) {
+                Spacer(modifier = GlanceModifier.width(5.dp))
+                Text(
+                    text = "· $timeText",
+                    style = TextStyle(
+                        color = timeColor,
+                        fontSize = timeFontSize,
+                    ),
+                    maxLines = 1,
+                )
+                Spacer(modifier = GlanceModifier.defaultWeight())
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // 窄宽度（2×2 / 2×3）顶栏放不下时间，移至 Hero 标签行右侧显示
-                if (!isNarrow) {
+                if (!isNarrow && !inlineTime) {
                     Text(
                         text = timeText,
                         style = TextStyle(
@@ -1021,6 +1063,86 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                     sizeSp = amountSizeSp,
                     maxWidthPx = maxWidthPx,
                 )
+            }
+        }
+    }
+
+    @Composable
+    private fun BreakdownTrayRows(
+        symbol: String,
+        grantedLabel: String,
+        displayGranted: String?,
+        toppedUpLabel: String,
+        displayToppedUp: String?,
+        labelSizeSp: Float,
+        amountSizeSp: Float,
+        maxWidthPx: Int,
+        horizontalPadding: Dp = 10.dp,
+        verticalPadding: Dp = 6.dp,
+        rowGap: Dp = 6.dp,
+        modifier: GlanceModifier = GlanceModifier,
+    ) {
+        val context = LocalContext.current
+        val showGranted = !displayGranted.isNullOrBlank()
+        val showToppedUp = !displayToppedUp.isNullOrBlank()
+        if (!showGranted && !showToppedUp) return
+
+        // 宽幅托盘：标签贴左、金额贴右，行高更矮，整体压扁拉宽，
+        // 既填补左列主金额与托盘之间的横向空隙，也让托盘上沿更贴近 Available 标签行
+        Column(
+            modifier = modifier
+                .background(ImageProvider(R.drawable.widget_tray_bg))
+                .cornerRadius(8.dp)
+                .padding(horizontal = horizontalPadding, vertical = verticalPadding),
+        ) {
+            if (showGranted) {
+                Row(
+                    modifier = GlanceModifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = grantedLabel,
+                        style = TextStyle(
+                            color = ColorProvider(R.color.secondary_ink),
+                            fontSize = clampedSp(context, labelSizeSp),
+                        ),
+                        maxLines = 1,
+                    )
+                    Spacer(modifier = GlanceModifier.defaultWeight())
+                    BreakdownAmountImage(
+                        symbol = symbol,
+                        amount = displayGranted,
+                        label = grantedLabel,
+                        sizeSp = amountSizeSp,
+                        maxWidthPx = maxWidthPx,
+                    )
+                }
+            }
+            if (showGranted && showToppedUp) {
+                Spacer(modifier = GlanceModifier.height(rowGap))
+            }
+            if (showToppedUp) {
+                Row(
+                    modifier = GlanceModifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = toppedUpLabel,
+                        style = TextStyle(
+                            color = ColorProvider(R.color.secondary_ink),
+                            fontSize = clampedSp(context, labelSizeSp),
+                        ),
+                        maxLines = 1,
+                    )
+                    Spacer(modifier = GlanceModifier.defaultWeight())
+                    BreakdownAmountImage(
+                        symbol = symbol,
+                        amount = displayToppedUp,
+                        label = toppedUpLabel,
+                        sizeSp = amountSizeSp,
+                        maxWidthPx = maxWidthPx,
+                    )
+                }
             }
         }
     }
