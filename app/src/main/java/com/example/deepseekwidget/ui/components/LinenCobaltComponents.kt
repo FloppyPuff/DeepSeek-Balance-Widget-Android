@@ -72,6 +72,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -97,6 +100,9 @@ import com.example.deepseekwidget.ui.theme.LinenUiFont
 import com.example.deepseekwidget.ui.theme.LocalLinenColors
 import com.example.deepseekwidget.ui.theme.appStr
 import com.example.deepseekwidget.ui.theme.rememberReducedMotion
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -108,6 +114,73 @@ import kotlin.math.roundToInt
 private val COLLAPSED_BAR_HEIGHT = 44.dp
 private val TOP_BAR_BACKDROP_HEIGHT = 48.dp
 private val HEADER_COLLAPSE_DISTANCE = 44.dp
+// 停在顶栏折叠距离的这两个比例之间时，滚动结束后自动吸附到 0 或折叠位
+private const val HEADER_SNAP_LOWER_FRACTION = 0.05f
+private const val HEADER_SNAP_UPPER_FRACTION = 0.95f
+// 触底判定范围：滚动位置进入「最大值 - 该距离」即视为到达底部
+private val BOTTOM_ARRIVAL_ZONE = 8.dp
+
+/**
+ * 页面被滚动（拖拽或惯性）撞到顶部/底部的那一刻各给一次轻触感。
+ *
+ * 两端共用同一个嵌套滚动连接，避免出现「只有到顶有反馈」这类半截实现。
+ * 只认「滚动消费把位置带进边界范围」的那一帧，所以以下情况保持静默：
+ * - 页面起始就在顶部/底部、手指继续下拉/上推；
+ * - 内容高度变化（折叠展开行、切换 2×1 ↔ 2×2）把位置夹到边界 —— 不经过滚动消费，不会有回调；
+ * - 内容不足一屏（maxValue = 0）—— 没有可滚动的边界可言。
+ *
+ * 顶部范围取吸附下界，与 [LinenCollapsingTopBar] 的回弹衔接：停在范围之上的由吸附动画
+ * 落回顶部时给触感，两段之间不留空档。
+ *
+ * 必须写在 verticalScroll 之前，作为滚动容器的嵌套滚动父节点才能收到回调。
+ */
+@Composable
+fun Modifier.linenEdgeArrivalHaptics(scrollState: ScrollState): Modifier {
+    val haptics = LocalLinenHaptics.current
+    val density = LocalDensity.current
+    val topZonePx = with(density) {
+        (HEADER_COLLAPSE_DISTANCE * HEADER_SNAP_LOWER_FRACTION).toPx()
+    }
+    val bottomZonePx = with(density) { BOTTOM_ARRIVAL_ZONE.toPx() }
+
+    val connection = remember(scrollState, haptics, topZonePx, bottomZonePx) {
+        object : NestedScrollConnection {
+            // 本轮嵌套滚动开始前的位置，用来判断这一帧是否恰好跨进边界
+            private var valueBeforeScroll = 0
+
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                valueBeforeScroll = scrollState.value
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                val current = scrollState.value
+
+                // 到顶：向下数值方向跨过顶部范围（手指下滑）
+                if (valueBeforeScroll >= topZonePx && current < topZonePx) {
+                    haptics.tick()
+                    return Offset.Zero
+                }
+
+                // 到底：滚动位置向上跨过「最大值 - 触底范围」。
+                // 要求 maxValue 明显大于两端判定范围，避免极短内容里底部条件长期成立而误触
+                val maxValue = scrollState.maxValue
+                val bottomZoneStart = maxValue - bottomZonePx
+                if (maxValue > 2 * bottomZonePx && bottomZoneStart > topZonePx &&
+                    valueBeforeScroll < bottomZoneStart && current >= bottomZoneStart
+                ) {
+                    haptics.tick()
+                }
+                return Offset.Zero
+            }
+        }
+    }
+    return this.nestedScroll(connection)
+}
 
 @Composable
 fun LinenCollapsingTopBar(
@@ -165,21 +238,34 @@ fun LinenCollapsingTopBar(
     val expandedTopPx = with(density) { 16.dp.toPx() }
     val collapsedTopPx = with(density) { 10.5.dp.toPx() }
 
-    LaunchedEffect(scrollState, collapsePx, reducedMotion) {
+    LaunchedEffect(scrollState, collapsePx, reducedMotion, haptics) {
         snapshotFlow { scrollState.isScrollInProgress }
             .distinctUntilChanged()
             .collect { inProgress ->
                 if (!inProgress && !reducedMotion && scrollState.maxValue >= collapsePx) {
                     val fraction = scrollState.value / collapsePx
-                    if (fraction in 0.05f..0.95f) {
+                    if (fraction in HEADER_SNAP_LOWER_FRACTION..HEADER_SNAP_UPPER_FRACTION) {
                         val target = if (fraction >= 0.5f) collapsePx.roundToInt() else 0
-                        scrollState.animateScrollTo(
-                            value = target,
-                            animationSpec = tween(
-                                durationMillis = 200,
-                                easing = LinenMotion.EmphasizedEasing,
-                            ),
-                        )
+                        try {
+                            scrollState.animateScrollTo(
+                                value = target,
+                                animationSpec = tween(
+                                    durationMillis = 200,
+                                    easing = LinenMotion.EmphasizedEasing,
+                                ),
+                            )
+                        } catch (e: CancellationException) {
+                            // 用户触摸打断吸附时，mutate 以 CancellationException 子类结束
+                            // （本版本的 MutationInterruptedException 是 internal，不能直接引用）。
+                            // ensureActive 区分两种情况：真实协程取消 → 重新抛出让 LaunchedEffect
+                            // 正常终止；仅被打断 → 吞掉并继续监听，下一次手势仍可吸附。
+                            currentCoroutineContext().ensureActive()
+                            return@collect
+                        }
+                        // 回弹落回顶部才算「滑到顶」；吸到折叠位不给触感
+                        if (target == 0) {
+                            haptics.tick()
+                        }
                     }
                 }
             }
@@ -539,13 +625,19 @@ fun LinenListRow(
     onClick: (() -> Unit)? = null,
 ) {
     val colors = LocalLinenColors.current
+    val haptics = LocalLinenHaptics.current
     Row(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
             .then(
                 if (onClick != null) {
-                    Modifier.clickable(role = Role.Button, onClick = onClick)
+                    Modifier.clickable(role = Role.Button) {
+                        // 可点击行统一在组件内给轻触感：此前只有部分行（展开行/开关）有反馈，
+                        // 列表行全部静默，导致同类交互手感不一致
+                        haptics.tick()
+                        onClick()
+                    }
                 } else {
                     Modifier
                 }

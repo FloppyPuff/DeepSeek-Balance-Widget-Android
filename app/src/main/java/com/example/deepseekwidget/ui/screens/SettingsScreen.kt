@@ -84,6 +84,8 @@ import com.example.deepseekwidget.ui.components.LinenPillTone
 import com.example.deepseekwidget.ui.components.LinenSegmentedPillRow
 import com.example.deepseekwidget.ui.components.LinenStaggeredItem
 import com.example.deepseekwidget.ui.components.LinenSwitchRow
+import com.example.deepseekwidget.ui.components.linenEdgeArrivalHaptics
+import com.example.deepseekwidget.ui.haptics.LocalLinenHaptics
 import com.example.deepseekwidget.ui.theme.LinenCobaltRadius
 import com.example.deepseekwidget.ui.theme.LinenCobaltSpacing
 import com.example.deepseekwidget.ui.theme.LinenCobaltTypography
@@ -167,6 +169,7 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .imePadding()
+                .linenEdgeArrivalHaptics(scrollState)
                 .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -573,6 +576,7 @@ private fun VersionUpdateRow(
     onShowUpdateDialog: () -> Unit,
 ) {
     val colors = LocalLinenColors.current
+    val haptics = LocalLinenHaptics.current
     val subtitle = when (updateState) {
         is UpdateCheckState.UpToDate -> appStr(R.string.version_up_to_date, BuildConfig.VERSION_NAME)
         is UpdateCheckState.Error -> appStr(R.string.version_check_failed, BuildConfig.VERSION_NAME)
@@ -646,7 +650,12 @@ private fun VersionUpdateRow(
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(colors.cobaltSoft)
-                        .clickable(role = Role.Button, onClick = onCheckUpdate)
+                        .clickable(role = Role.Button) {
+                            // 「检查更新」是裸 clickable，不走 LinenListRow 的统一触感，
+                            // 需在此显式补一次轻触感
+                            haptics.tick()
+                            onCheckUpdate()
+                        }
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {

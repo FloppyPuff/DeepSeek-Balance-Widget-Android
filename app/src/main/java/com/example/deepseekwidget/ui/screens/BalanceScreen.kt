@@ -97,6 +97,7 @@ import com.example.deepseekwidget.ui.components.LinenRuledSectionHead
 import com.example.deepseekwidget.ui.components.LinenStaggeredItem
 import com.example.deepseekwidget.ui.components.LinenStatusBadge
 import com.example.deepseekwidget.ui.components.WidgetPreviewCard
+import com.example.deepseekwidget.ui.components.linenEdgeArrivalHaptics
 import com.example.deepseekwidget.ui.haptics.LocalLinenHaptics
 import com.example.deepseekwidget.ui.theme.LinenCobaltRadius
 import com.example.deepseekwidget.ui.theme.LinenCobaltSpacing
@@ -181,6 +182,7 @@ fun BalanceScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .imePadding()
+                    .linenEdgeArrivalHaptics(scrollState)
                     .verticalScroll(scrollState),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
