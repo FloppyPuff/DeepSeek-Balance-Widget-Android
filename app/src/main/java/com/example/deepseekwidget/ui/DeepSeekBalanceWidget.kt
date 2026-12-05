@@ -1044,7 +1044,13 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                     maxWidthPx = maxWidthPx,
                 )
                 if (showToppedUp) {
-                    Spacer(modifier = GlanceModifier.height(8.dp))
+                    // 撑满高度时把固定间距换成弹性间距，让富余空间主要分给「行与行之间」，
+                    // 而不是全部堆在灰块上下两端（否则两行会挤在中央）
+                    if (stretchVertically) {
+                        Spacer(modifier = GlanceModifier.defaultWeight())
+                    } else {
+                        Spacer(modifier = GlanceModifier.height(8.dp))
+                    }
                     // 与横向托盘的竖分割线同一套设计语言（widget_tray_divider）
                     Box(
                         modifier = GlanceModifier
@@ -1052,7 +1058,11 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                             .height(1.dp)
                             .background(ColorProvider(R.color.widget_tray_divider)),
                     ) {}
-                    Spacer(modifier = GlanceModifier.height(8.dp))
+                    if (stretchVertically) {
+                        Spacer(modifier = GlanceModifier.defaultWeight())
+                    } else {
+                        Spacer(modifier = GlanceModifier.height(8.dp))
+                    }
                 }
             }
             if (showToppedUp) {
@@ -1136,7 +1146,13 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                 }
             }
             if (showGranted && showToppedUp) {
-                Spacer(modifier = GlanceModifier.height(rowGap))
+                if (stretchVertically) {
+                    // 两份弹性间距 = 行间 2 份、上下各 1 份，富余高度落在两行之间
+                    Spacer(modifier = GlanceModifier.defaultWeight())
+                    Spacer(modifier = GlanceModifier.defaultWeight())
+                } else {
+                    Spacer(modifier = GlanceModifier.height(rowGap))
+                }
             }
             if (showToppedUp) {
                 Row(
