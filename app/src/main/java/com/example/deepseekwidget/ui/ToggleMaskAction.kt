@@ -72,7 +72,6 @@ class ToggleMaskAction : ActionCallback {
         parameters: ActionParameters
     ) {
         val appContext = context.applicationContext
-        LinenHaptics.perform(appContext, LinenHapticType.TICK)
         var willBeMasked = false
 
         // 单次原子更新状态，避免多次读取 DataStore
@@ -85,6 +84,10 @@ class ToggleMaskAction : ActionCallback {
 
         // 立即触发小组件重绘并同步释放 BroadcastReceiver，绝不在 onAction 内部 delay
         DeepSeekBalanceWidget().update(appContext, glanceId)
+
+        // 触感置于重绘之后：冷启动时加密存储读取、Settings 查询与 Vibrator binder 调用都可能耗时，
+        // 不应挡住明文余额的显示（显示优先，触感仅作为点击反馈）
+        LinenHaptics.perform(appContext, LinenHapticType.TICK)
 
         if (!willBeMasked) {
             // 用户点击临时展示明文：启动独立协程倒计时 5 秒后自动隐去

@@ -127,6 +127,20 @@
     <string name="hero_balance_sample_cd">Balance %1$s%2$s, Sample</string>
     <string name="hero_balance_unsynced_cd">Balance not synced yet</string>
 
+    <!-- 桌面小组件（Glance）专用文案：标签语言由 WidgetLabelMode 决定，与应用语言无关 -->
+    <string name="widget_label_available">Available</string>
+    <string name="widget_label_granted">Granted</string>
+    <string name="widget_label_topped_up">Top-up</string>
+    <string name="widget_label_granted_compact">G</string>
+    <string name="widget_label_topped_up_compact">T</string>
+    <string name="widget_badge_err">ERR</string>
+    <string name="widget_badge_off">OFF</string>
+    <string name="widget_badge_low">LOW</string>
+    <string name="widget_cd_reveal">Reveal balance</string>
+    <string name="widget_cd_mask">Mask balance</string>
+    <string name="widget_cd_refresh">Refresh balance</string>
+    <string name="widget_cd_breakdown">%1$s %2$s%3$s</string>
+
     <string name="toast_widget_pin_unavailable">Launcher does not support pinning. Add manually from home screen.</string>
     <string name="toast_widget_pin_prompt">Requested to add widget to home screen</string>
     <string name="toast_key_saved">API key encrypted &amp; synced</string>

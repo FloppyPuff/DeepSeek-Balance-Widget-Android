@@ -10,7 +10,7 @@
     android:targetCellWidth="2"
     android:targetCellHeight="1"
     android:maxResizeWidth="512dp"
-    android:maxResizeHeight="512dp"
+    android:maxResizeHeight="260dp"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen" />

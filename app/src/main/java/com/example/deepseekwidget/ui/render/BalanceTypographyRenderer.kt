@@ -26,6 +26,14 @@ import kotlin.math.max
  * 4. 严格的多尺寸自适应降级循环（Auto-Downscale Loop）：依据 maxWidthPx 与 maxHeightPx 自动微调字号，绝不截断。
  * 5. 严格限制 Bitmap 尺寸（仅裁剪文本区域），彻底规避 Binder 1.5MB TransactionTooLargeException。
  */
+/**
+ * 桌面小组件字号缩放上限：系统 fontScale 超过该值时不再继续放大位图金额，
+ * 避免 1.15× / 1.3× 大字体把 2×2 等窄尺寸撑破。
+ *
+ * 这是为保证小组件不崩版做的**有意取舍**，会削弱低视力用户在大字体下的缩放收益。
+ */
+internal const val MAX_WIDGET_FONT_SCALE = 1.1f
+
 object BalanceTypographyRenderer {
 
     private const val MAX_BITMAP_WIDTH_PX = 960
@@ -183,7 +191,9 @@ object BalanceTypographyRenderer {
         val mediumTypeface = getMediumTypeface(context)
         val semiBoldTypeface = getSemiBoldTypeface(context)
         val density = context.resources.displayMetrics.density
-        val scaledDensity = context.resources.displayMetrics.scaledDensity.coerceAtLeast(1.0f)
+        val scaledDensity = context.resources.displayMetrics.scaledDensity
+            .coerceAtLeast(1.0f)
+            .coerceAtMost(density * MAX_WIDGET_FONT_SCALE)
 
         val maxWidth = maxWidthPx.coerceIn(1, MAX_BITMAP_WIDTH_PX)
         val maxHeight = maxHeightPx.coerceIn(1, MAX_BITMAP_HEIGHT_PX)
@@ -348,7 +358,9 @@ object BalanceTypographyRenderer {
         val isPlaceholder = amountStr == "--" || amountStr == "—"
         val mediumTypeface = getMediumTypeface(context)
         val density = context.resources.displayMetrics.density
-        val scaledDensity = context.resources.displayMetrics.scaledDensity.coerceAtLeast(1.0f)
+        val scaledDensity = context.resources.displayMetrics.scaledDensity
+            .coerceAtLeast(1.0f)
+            .coerceAtMost(density * MAX_WIDGET_FONT_SCALE)
 
         val maxWidth = maxWidthPx.coerceIn(1, MAX_BITMAP_WIDTH_PX)
         var currentSp = sizeSp.coerceAtLeast(10f)

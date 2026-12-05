@@ -127,6 +127,20 @@
     <string name="hero_balance_sample_cd">余额 %1$s%2$s，示例</string>
     <string name="hero_balance_unsynced_cd">余额尚未同步</string>
 
+    <!-- 桌面小组件（Glance）专用文案：标签语言由 WidgetLabelMode 决定，与应用语言无关 -->
+    <string name="widget_label_available">可用余额</string>
+    <string name="widget_label_granted">赠送</string>
+    <string name="widget_label_topped_up">充值</string>
+    <string name="widget_label_granted_compact">赠</string>
+    <string name="widget_label_topped_up_compact">充</string>
+    <string name="widget_badge_err">ERR</string>
+    <string name="widget_badge_off">停用</string>
+    <string name="widget_badge_low">LOW</string>
+    <string name="widget_cd_reveal">显示余额</string>
+    <string name="widget_cd_mask">隐藏余额</string>
+    <string name="widget_cd_refresh">刷新余额</string>
+    <string name="widget_cd_breakdown">%1$s %2$s%3$s</string>
+
     <string name="toast_widget_pin_unavailable">当前桌面不支持一键添加，请长按桌面手动添加</string>
     <string name="toast_widget_pin_prompt">已请求将小组件添加至桌面</string>
     <string name="toast_key_saved">密钥已加密保存并同步</string>
