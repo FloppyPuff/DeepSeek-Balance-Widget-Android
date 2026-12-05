@@ -38,6 +38,12 @@ object LinenMotion {
     const val DIALOG_CLOSE_MS = 300
     const val STAGGER_STEP_MS = 25
     const val REDUCED_MOTION_FADE_MS = 150
+
+    /** 余额刷新成功后的单色彩带撒花时长（减弱动态效果时整体跳过） */
+    const val CONFETTI_MS = 1500
+
+    /** 预览卡刷新完成时的克制回弹：下压段时长，回弹段用弹簧收尾 */
+    const val CARD_CONFIRM_IN_MS = 90
 }
 
 @Composable

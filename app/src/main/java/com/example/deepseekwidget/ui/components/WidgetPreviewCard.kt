@@ -2,12 +2,15 @@ package com.example.deepseekwidget.ui.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.expandHorizontally
@@ -37,8 +40,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -147,6 +153,24 @@ fun WidgetPreviewCard(
     }
 
     val reducedMotion = rememberReducedMotion()
+
+    // 刷新完成瞬间的克制回弹：1.0 → 0.99 → 1.0，只在加载结束的边沿触发一次。
+    // 缩放值在 graphicsLayer 中读取，连续动画不触发重组
+    val confirmScale = remember { Animatable(1f) }
+    var wasLoading by remember { mutableStateOf(isLoading) }
+    LaunchedEffect(isLoading) {
+        if (wasLoading && !isLoading && !reducedMotion) {
+            confirmScale.animateTo(
+                targetValue = 0.99f,
+                animationSpec = tween(durationMillis = LinenMotion.CARD_CONFIRM_IN_MS),
+            )
+            confirmScale.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium),
+            )
+        }
+        wasLoading = isLoading
+    }
     val transition = updateTransition(targetState = is2x2, label = "widgetPreviewMode")
     val morphDuration = if (reducedMotion) 0 else LinenMotion.CARD_MORPH_MS
 
@@ -237,6 +261,10 @@ fun WidgetPreviewCard(
         modifier = modifier
             .fillMaxWidth()
             .height(cardHeight)
+            .graphicsLayer {
+                scaleX = confirmScale.value
+                scaleY = confirmScale.value
+            }
             .then(previewCardShadowModifier)
             .clip(LinenCobaltRadius.CardShape)
             .background(colors.card)
@@ -370,31 +398,39 @@ fun WidgetPreviewCard(
                 }
                 Spacer(Modifier.weight(1f))
                 if (!isSample) {
-                    AnimatedVisibility(
-                        visible = isLoading,
-                        enter = fadeIn(tween(150)),
-                        exit = fadeOut(tween(150)),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = if (useEnglishLabels) "Syncing" else "同步中",
-                                color = colors.cobalt,
-                                style = LinenCobaltTypography.countPill.copy(fontSize = 11.5.sp),
-                            )
-                            Spacer(Modifier.width(8.dp))
-                        }
-                    }
-                    if (!isLoading && (!is2x2 || compactAlpha > 0.01f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.graphicsLayer { alpha = compactAlpha },
-                        ) {
-                            Text(
-                                text = lastUpdatedAt ?: "—:—",
-                                color = colors.tertiary,
-                                style = LinenCobaltTypography.monoSmall,
-                            )
-                            Spacer(Modifier.width(8.dp))
+                    // 「同步中…」与时间戳互斥过渡：先退 120ms 再进 180ms，
+                    // 避免旧文案未消失、新时间戳已进场造成同框
+                    AnimatedContent(
+                        targetState = isLoading,
+                        transitionSpec = {
+                            fadeIn(tween(durationMillis = 180)) togetherWith
+                                fadeOut(tween(durationMillis = 120))
+                        },
+                        label = "syncStatusSwap",
+                    ) { loading ->
+                        if (loading) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    // 与桌面小组件文案保持一致（values / values-zh 的 syncing），
+                                    // 预览卡跟随 WidgetLabelMode 而非应用语言，故此处不取 appStr
+                                    text = if (useEnglishLabels) "Syncing…" else "同步中…",
+                                    color = colors.cobalt,
+                                    style = LinenCobaltTypography.countPill.copy(fontSize = 11.5.sp),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                            }
+                        } else {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.graphicsLayer { alpha = compactAlpha },
+                            ) {
+                                Text(
+                                    text = lastUpdatedAt ?: "—:—",
+                                    color = colors.tertiary,
+                                    style = LinenCobaltTypography.monoSmall,
+                                )
+                                Spacer(Modifier.width(8.dp))
+                            }
                         }
                     }
                     RefreshCircle(

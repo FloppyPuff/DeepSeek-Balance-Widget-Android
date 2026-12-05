@@ -66,6 +66,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _hapticEvents = Channel<LinenHapticType>(Channel.BUFFERED)
     val hapticEvents = _hapticEvents.receiveAsFlow()
 
+    // 低频庆祝事件：仅在「首次绑定 API Key 成功」时触发主应用彩带。
+    // 常规下拉刷新是高频工具型操作，撒花属于过重反馈，故不在此触发。
+    private val _celebrationEvents = Channel<Unit>(Channel.CONFLATED)
+    val celebrationEvents = _celebrationEvents.receiveAsFlow()
+
     private val syncRepository = WidgetSyncRepository(application)
 
     private fun lCtx(): Context = LocaleHelper.localizedContext(getApplication())
@@ -217,6 +222,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
 
+        // 记录保存前是否已配置：仅「首次绑定」视为低频高光节点，才触发彩带
+        val wasConfigured = _uiState.value.isConfigured
+
         SecureKeyStore.saveApiKey(context, key)
         BalanceSyncWorker.schedulePeriodicSync(
             context = context,
@@ -239,6 +247,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
                 _hapticEvents.trySend(LinenHapticType.CONFIRM)
+                // 仅首次绑定 Key 撒花：低频高光节点，且此刻余额卡片刚从占位态变为真实数据
+                if (!wasConfigured) {
+                    _celebrationEvents.trySend(Unit)
+                }
             }.onFailure { err ->
                 val reason = err.localizedMessage ?: resultCtx.getString(R.string.error_network)
                 _uiState.update {

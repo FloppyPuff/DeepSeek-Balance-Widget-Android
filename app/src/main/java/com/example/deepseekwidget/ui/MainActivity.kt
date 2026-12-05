@@ -17,7 +17,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -40,16 +39,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarData
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -68,11 +68,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -90,6 +88,7 @@ import com.example.deepseekwidget.data.LocaleHelper
 import com.example.deepseekwidget.data.UpdateCheckState
 import com.example.deepseekwidget.data.UpdateInfo
 import com.example.deepseekwidget.ui.components.AboutDisclaimerDialog
+import com.example.deepseekwidget.ui.components.ConfettiBurstOverlay
 import com.example.deepseekwidget.ui.components.LinenFloatingTabBar
 import com.example.deepseekwidget.ui.components.RemoveKeyDialog
 import com.example.deepseekwidget.ui.components.UpdateDialog
@@ -106,11 +105,15 @@ import com.example.deepseekwidget.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val DEEPSEEK_USAGE_URL = "https://platform.deepseek.com/usage"
 private const val DEEPSEEK_API_KEYS_URL = "https://platform.deepseek.com/api_keys"
 private const val DEEPSEEK_TOP_UP_URL = "https://platform.deepseek.com/top_up"
 private const val GITHUB_REPO_URL = "https://github.com/FloppyPuff/DeepSeek-Balance-Widget-Android"
+
+// 成功提示胶囊展示时长：信息简短，读完即走；错误提示保留 Material 默认 4s
+private const val SUCCESS_TOAST_MS = 1_900L
 
 class MainActivity : ComponentActivity() {
 
@@ -158,6 +161,8 @@ fun MainScreen(viewModel: MainViewModel) {
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
     var pillTriggeredTab by remember { mutableIntStateOf(-1) }
     var lastObservedPage by remember { mutableIntStateOf(pagerState.currentPage) }
+    // 每次刷新成功自增一次，驱动彩带叠加层重播
+    var celebrationTick by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }
@@ -233,7 +238,11 @@ fun MainScreen(viewModel: MainViewModel) {
     LaunchedEffect(uiState.successMessage) {
         uiState.successMessage?.let {
             snackbarIsError = false
-            snackbarHostState.showSnackbar(it)
+            // 成功文案信息量小，1.9s 足够读完；超时取消 showSnackbar 会一并收起胶囊。
+            // 错误提示仍走默认 4s，便于用户看清原因
+            withTimeoutOrNull(SUCCESS_TOAST_MS) {
+                snackbarHostState.showSnackbar(it, duration = SnackbarDuration.Indefinite)
+            }
         }
     }
 
@@ -247,6 +256,12 @@ fun MainScreen(viewModel: MainViewModel) {
     LaunchedEffect(viewModel) {
         viewModel.hapticEvents.collect { type ->
             currentHaptics.perform(type)
+        }
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.celebrationEvents.collect {
+            celebrationTick++
         }
     }
 
@@ -319,55 +334,21 @@ fun MainScreen(viewModel: MainViewModel) {
         }
     }
 
-    val shouldShrinkBackdrop = showRemoveDialog || showUpdateDialog
-    val backdropScale by animateFloatAsState(
-        targetValue = if (shouldShrinkBackdrop && !reducedMotion) 0.96f else 1f,
-        animationSpec = tween(
-            durationMillis = when {
-                reducedMotion -> 0
-                shouldShrinkBackdrop -> LinenMotion.DIALOG_OPEN_MS
-                else -> LinenMotion.DIALOG_CLOSE_MS
-            },
-            easing = LinenMotion.EmphasizedEasing,
-        ),
-        label = "dialogBackdropScale",
-    )
     var cachedUpdateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
     if (updateState is UpdateCheckState.HasUpdate) {
         cachedUpdateInfo = (updateState as UpdateCheckState.HasUpdate).updateInfo
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .drawBehind {
-                if (backdropScale < 0.999f) {
-                    drawRect(Color.Black)
-                }
-            },
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
         CompositionLocalProvider(
             LocalLinenHaptics provides haptics,
             LocalOverscrollFactory provides null,
         ) {
-        val isDialogScaling = shouldShrinkBackdrop || backdropScale < 0.999f
-        val dialogBackdropModifier = if (isDialogScaling) {
-            val backdropCornerDp = ((1f - backdropScale) / 0.04f * 24f).coerceIn(0f, 24f).dp
-            Modifier.graphicsLayer {
-                scaleX = backdropScale
-                scaleY = backdropScale
-                if (backdropCornerDp.value > 0.1f) {
-                    shape = RoundedCornerShape(backdropCornerDp)
-                    clip = true
-                }
-            }
-        } else {
-            Modifier
-        }
+        // 弹窗直接叠在当前页面上（仅弹窗自带遮罩），页面本身不再缩放后退，
+        // 避免打开弹窗时露出四周黑边、产生「跳到新页面」的错觉
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(dialogBackdropModifier)
                 .background(colors.paper),
         ) {
             var lastSnackbarData by remember { mutableStateOf<SnackbarData?>(null) }
@@ -378,7 +359,6 @@ fun MainScreen(viewModel: MainViewModel) {
                 lastSnackbarIsError = snackbarIsError
             }
             val toastVisible = currentSnackbarData != null
-            val suppressTopTitle = toastVisible
             HorizontalPager(
                 state = pagerState,
                 beyondViewportPageCount = 0,
@@ -388,7 +368,6 @@ fun MainScreen(viewModel: MainViewModel) {
                 BalanceScreen(
                     uiState = uiState,
                     scrollState = balanceScrollState,
-                    suppressTopTitle = suppressTopTitle,
                     editingKey = editingKey,
                     keyVisible = keyVisible,
                     keyDraft = keyDraft,
@@ -430,7 +409,6 @@ fun MainScreen(viewModel: MainViewModel) {
                     uiState = uiState,
                     updateState = updateState,
                     scrollState = settingsScrollState,
-                    suppressTopTitle = suppressTopTitle,
                     onThemeModeChange = { viewModel.setThemeMode(it) },
                     onAppLanguageChange = { viewModel.setAppLanguage(it) },
                     onWidgetLabelModeChange = { viewModel.setWidgetLabelMode(it) },
@@ -495,9 +473,11 @@ fun MainScreen(viewModel: MainViewModel) {
         if (displaySnackbar != null) {
             AnimatedVisibility(
                 visible = toastVisible,
+                // 底部悬浮：避开顶栏大标题与下拉刷新指示器，落在内容 120dp 底部留白内
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding(),
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = 84.dp),
                 enter = if (reducedMotion) {
                     fadeIn(tween(LinenMotion.REDUCED_MOTION_FADE_MS))
                 } else {
@@ -508,7 +488,7 @@ fun MainScreen(viewModel: MainViewModel) {
                         ) +
                         slideInVertically(
                             animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow),
-                        ) { -with(density) { 10.dp.roundToPx() } }
+                        ) { with(density) { 10.dp.roundToPx() } }
                 },
                 exit = if (reducedMotion) {
                     fadeOut(tween(LinenMotion.REDUCED_MOTION_FADE_MS))
@@ -520,7 +500,7 @@ fun MainScreen(viewModel: MainViewModel) {
                         ) +
                         slideOutVertically(
                             animationSpec = tween(durationMillis = 160, easing = LinenMotion.EmphasizedEasing),
-                        ) { -with(density) { 8.dp.roundToPx() } }
+                        ) { with(density) { 8.dp.roundToPx() } }
                 },
             ) {
                 val toastInk = if (colors.isDark) Color(0xFFF8FAFC) else Color(0xFF1E293B)
@@ -597,6 +577,12 @@ fun MainScreen(viewModel: MainViewModel) {
             }
         }
         }
+
+        // 刷新成功彩带：全屏叠加层，位于内容与底栏之上、对话框之下
+        ConfettiBurstOverlay(
+            trigger = celebrationTick,
+            modifier = Modifier.fillMaxSize(),
+        )
 
         RemoveKeyDialog(
             visible = showRemoveDialog,
