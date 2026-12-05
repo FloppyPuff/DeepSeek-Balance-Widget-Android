@@ -117,6 +117,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalLinenColors.current
+    val haptics = LocalLinenHaptics.current
     val currencySymbol = uiState.balanceData?.currencySymbol ?: "¥"
     var expandedKey by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -390,7 +391,11 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 52.dp)
-                            .clickable(role = Role.Button, onClick = onRemoveKeyRequest)
+                            .clickable(role = Role.Button) {
+                                // 裸 clickable 不走 LinenListRow 的统一触感，需显式补一次
+                                haptics.tick()
+                                onRemoveKeyRequest()
+                            }
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
