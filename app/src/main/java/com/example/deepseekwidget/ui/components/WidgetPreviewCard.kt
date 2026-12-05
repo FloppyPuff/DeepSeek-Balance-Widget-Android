@@ -310,9 +310,8 @@ fun WidgetPreviewCard(
                 },
                 shape = LinenCobaltRadius.CardShape,
             )
-            .padding(horizontal = 16.dp, vertical = verticalPadding)
-            // 刷新完成的扫光：斜向高光带横扫一次卡片。进度在绘制阶段读取，
-            // 静止时（progress 为 0 或 1）不产生任何绘制开销
+            // 刷新完成的扫光：斜向高光带横向掠过整张卡片。必须在 padding 之前：
+            // 加在 padding 之后时绘制作用域只剩内边距以内的内容区，光带会被裁成内层矩形
             .drawWithContent {
                 drawContent()
                 val p = shimmer.value
@@ -334,7 +333,8 @@ fun WidgetPreviewCard(
                         ),
                     )
                 }
-            },
+            }
+            .padding(horizontal = 16.dp, vertical = verticalPadding),
     ) {
         val maskedDotsColor = if (colors.isDark) Color(0xFFCBD5E1) else Color(0xFF334155)
         val primaryColorInt = when {
