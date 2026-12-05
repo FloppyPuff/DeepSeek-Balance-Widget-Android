@@ -44,6 +44,9 @@ object LinenMotion {
 
     /** 预览卡刷新完成时的克制回弹：下压段时长，回弹段用弹簧收尾 */
     const val CARD_CONFIRM_IN_MS = 90
+
+    /** 预览卡刷新完成时斜向扫光走过一遍的时长 */
+    const val CARD_SHIMMER_MS = 620
 }
 
 @Composable

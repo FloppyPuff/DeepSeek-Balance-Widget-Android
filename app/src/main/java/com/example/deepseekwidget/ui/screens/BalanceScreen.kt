@@ -52,10 +52,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -96,6 +96,8 @@ import com.example.deepseekwidget.ui.components.LinenPill
 import com.example.deepseekwidget.ui.components.LinenRuledSectionHead
 import com.example.deepseekwidget.ui.components.LinenStaggeredItem
 import com.example.deepseekwidget.ui.components.LinenStatusBadge
+import com.example.deepseekwidget.ui.components.LinenSyncPill
+import com.example.deepseekwidget.ui.components.SyncPillOutcome
 import com.example.deepseekwidget.ui.components.WidgetPreviewCard
 import com.example.deepseekwidget.ui.components.linenEdgeArrivalHaptics
 import com.example.deepseekwidget.ui.haptics.LocalLinenHaptics
@@ -107,6 +109,8 @@ import com.example.deepseekwidget.ui.theme.LinenMotion
 import com.example.deepseekwidget.ui.theme.LocalLinenColors
 import com.example.deepseekwidget.ui.theme.appStr
 import com.example.deepseekwidget.ui.theme.rememberReducedMotion
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -130,6 +134,7 @@ fun BalanceScreen(
     onOpenUsage: () -> Unit,
     onOpenApiKeys: () -> Unit,
     onOpenTopUp: () -> Unit,
+    syncCompletions: Flow<Boolean>,
     scrollState: ScrollState = rememberScrollState(),
     suppressTopTitle: Boolean = false,
     modifier: Modifier = Modifier,
@@ -142,6 +147,22 @@ fun BalanceScreen(
     var wasPullThresholdReached by remember { mutableStateOf(false) }
     val pullThresholdReached by remember(pullState) {
         derivedStateOf { pullState.distanceFraction >= 1f }
+    }
+
+    // 顶部胶囊的结果阶段：同步结束后短暂显示对勾/叹号再收起
+    var pillOutcome by remember { mutableStateOf<SyncPillOutcome?>(null) }
+    var outcomeToken by remember { mutableIntStateOf(0) }
+    LaunchedEffect(syncCompletions) {
+        syncCompletions.collect { success ->
+            pillOutcome = if (success) SyncPillOutcome.Success else SyncPillOutcome.Failure
+            outcomeToken++
+        }
+    }
+    LaunchedEffect(outcomeToken) {
+        if (outcomeToken > 0) {
+            delay(900L)
+            pillOutcome = null
+        }
     }
 
     LaunchedEffect(pullThresholdReached, uiState.isLoading, uiState.isConfigured) {
@@ -166,17 +187,16 @@ fun BalanceScreen(
             onRefresh = { if (uiState.isConfigured) onSync() },
             state = pullState,
             indicator = {
-                PullToRefreshDefaults.Indicator(
-                    state = pullState,
-                    // 视觉上只在「拉动阶段」显示进度圈：松手进入刷新后由余额卡自身的
-                    // 「同步中…」+ 图标转圈承担加载反馈，避免顶部圆圈与卡片内两套加载态并存。
-                    // 下拉手势与刷新状态本身仍由 PullToRefreshBox 的 isRefreshing 驱动
-                    isRefreshing = false,
-                    containerColor = colors.card,
-                    color = colors.cobalt,
+                // 一体化形态变换胶囊：拉动（进度圆环）→ 刷新中（展开为「同步中…」）
+                // → 完成（收束为对勾 / 叹号）→ 收起。取代默认 Material 圆形指示器
+                LinenSyncPill(
+                    pullState = pullState,
+                    isRefreshing = uiState.isLoading && uiState.isConfigured,
+                    outcome = pillOutcome,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .statusBarsPadding(),
+                        .statusBarsPadding()
+                        .padding(top = 6.dp),
                 )
             },
             modifier = Modifier.fillMaxSize(),

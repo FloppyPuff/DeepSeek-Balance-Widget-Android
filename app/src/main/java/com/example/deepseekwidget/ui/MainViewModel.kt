@@ -27,10 +27,12 @@ import com.example.deepseekwidget.data.ThemeMode
 import com.example.deepseekwidget.data.UpdateCheckState
 import com.example.deepseekwidget.data.UpdateChecker
 import com.example.deepseekwidget.ui.haptics.LinenHapticType
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class MainUiState(
     val apiKey: String = "",
@@ -70,6 +72,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // 常规下拉刷新是高频工具型操作，撒花属于过重反馈，故不在此触发。
     private val _celebrationEvents = Channel<Unit>(Channel.CONFLATED)
     val celebrationEvents = _celebrationEvents.receiveAsFlow()
+
+    // 同步结束事件（true = 成功）：驱动顶部形态变换胶囊把「同步中」收束为对勾/叹号
+    private val _syncCompletions = Channel<Boolean>(Channel.CONFLATED)
+    val syncCompletions = _syncCompletions.receiveAsFlow()
 
     private val syncRepository = WidgetSyncRepository(application)
 
@@ -199,6 +205,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
                 _hapticEvents.trySend(LinenHapticType.CONFIRM)
+                _syncCompletions.trySend(true)
             }.onFailure { err ->
                 val reason = err.localizedMessage ?: resultCtx.getString(R.string.error_network)
                 _uiState.update {
@@ -208,6 +215,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
                 _hapticEvents.trySend(LinenHapticType.REJECT)
+                _syncCompletions.trySend(false)
             }
         }
     }
@@ -260,6 +268,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
                 _hapticEvents.trySend(LinenHapticType.REJECT)
+            }
+        }
+    }
+
+    /**
+     * 主应用回到前台时调用：若桌面刚添加过小组件，消费标记并触发一次彩带。
+     * 加密存储读取放在 IO 线程，避免阻塞 onResume。
+     */
+    fun consumePendingWidgetCelebration() {
+        viewModelScope.launch {
+            val pending = withContext(Dispatchers.IO) {
+                SecureKeyStore.consumePendingWidgetCelebration(getApplication())
+            }
+            if (pending) {
+                _celebrationEvents.trySend(Unit)
             }
         }
     }

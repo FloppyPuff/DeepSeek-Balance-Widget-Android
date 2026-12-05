@@ -37,6 +37,8 @@ class DeepSeekWidgetReceiver : GlanceAppWidgetReceiver() {
 
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
+        // 第一个小组件实例被放置：置位庆祝标记，主应用回到前台时撒花
+        SecureKeyStore.markWidgetCelebrationPending(context)
         val interval = SecureKeyStore.getSyncIntervalMinutes(context)
         if (SecureKeyStore.isAutoSyncEnabled(interval) && SecureKeyStore.isConfigured(context)) {
             BalanceSyncWorker.schedulePeriodicSync(

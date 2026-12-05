@@ -30,6 +30,8 @@ object SecureKeyStore {
     private const val KEY_LAST_NOTIFIED_LOW_BALANCE_AMOUNT = "last_notified_low_balance_amount"
     private const val KEY_LAST_AUTO_UPDATE_CHECK_TIME = "last_auto_update_check_time"
     private const val KEY_LAST_WIDGET_AUTO_SYNC_TIME = "last_widget_auto_sync_time"
+    // 首个小组件被添加时由 Receiver 置位，主应用回到前台后消费并播放庆祝动效
+    private const val KEY_PENDING_WIDGET_CELEBRATION = "pending_widget_celebration"
 
     @Volatile
     private var cachedPrefs: SharedPreferences? = null
@@ -309,6 +311,34 @@ object SecureKeyStore {
                 .putBoolean(KEY_HAPTIC_FEEDBACK_ENABLED, enabled)
                 .apply()
         }
+    }
+
+    /**
+     * 标记「桌面刚添加了小组件」：由 [com.example.deepseekwidget.ui.DeepSeekWidgetReceiver]
+     * 在 onEnabled（第一个实例被放置）时置位，主应用下次回到前台消费。
+     */
+    fun markWidgetCelebrationPending(context: Context) {
+        runCatching {
+            getEncryptedPrefs(context).edit()
+                .putBoolean(KEY_PENDING_WIDGET_CELEBRATION, true)
+                .apply()
+        }
+    }
+
+    /**
+     * 读取并清除待播放的庆祝标记；未置位或读取失败返回 false。
+     * 加了同步锁，避免连续两次前台切换重复触发。
+     */
+    @Synchronized
+    fun consumePendingWidgetCelebration(context: Context): Boolean {
+        return runCatching {
+            val prefs = getEncryptedPrefs(context)
+            val pending = prefs.getBoolean(KEY_PENDING_WIDGET_CELEBRATION, false)
+            if (pending) {
+                prefs.edit().putBoolean(KEY_PENDING_WIDGET_CELEBRATION, false).apply()
+            }
+            pending
+        }.getOrDefault(false)
     }
 
     fun getLastNotifiedLowBalanceTime(context: Context): Long {

@@ -48,6 +48,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Brush
@@ -169,6 +171,8 @@ fun WidgetPreviewCard(
     // 刷新完成瞬间的克制回弹：1.0 → 0.99 → 1.0，只在加载结束的边沿触发一次。
     // 缩放值在 graphicsLayer 中读取，连续动画不触发重组
     val confirmScale = remember { Animatable(1f) }
+    // 与回弹同帧起跑的扫光进度：0→1 走完一次横掠，同样只在绘制阶段读取
+    val shimmer = remember { Animatable(0f) }
     var wasLoading by remember { mutableStateOf(isLoading) }
     LaunchedEffect(isLoading) {
         if (wasLoading && !isLoading && !reducedMotion) {
@@ -182,6 +186,18 @@ fun WidgetPreviewCard(
             )
         }
         wasLoading = isLoading
+    }
+    LaunchedEffect(isLoading) {
+        if (wasLoading && !isLoading && !reducedMotion) {
+            shimmer.snapTo(0f)
+            shimmer.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = LinenMotion.CARD_SHIMMER_MS,
+                    easing = LinearEasing,
+                ),
+            )
+        }
     }
     val transition = updateTransition(targetState = is2x2, label = "widgetPreviewMode")
     val morphDuration = if (reducedMotion) 0 else LinenMotion.CARD_MORPH_MS
@@ -294,7 +310,29 @@ fun WidgetPreviewCard(
                 },
                 shape = LinenCobaltRadius.CardShape,
             )
-            .padding(horizontal = 16.dp, vertical = verticalPadding),
+            .padding(horizontal = 16.dp, vertical = verticalPadding)
+            // 刷新完成的扫光：斜向高光带横扫一次卡片。进度在绘制阶段读取，
+            // 静止时（progress 为 0 或 1）不产生任何绘制开销
+            .drawWithContent {
+                drawContent()
+                val p = shimmer.value
+                if (p > 0f && p < 1f) {
+                    val band = size.width * 0.42f
+                    val travel = size.width + band * 2f
+                    val x = -band + travel * p
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.White.copy(alpha = if (colors.isDark) 0.10f else 0.32f),
+                                Color.Transparent,
+                            ),
+                            start = Offset(x, 0f),
+                            end = Offset(x + band, size.height),
+                        ),
+                    )
+                }
+            },
     ) {
         val maskedDotsColor = if (colors.isDark) Color(0xFFCBD5E1) else Color(0xFF334155)
         val primaryColorInt = when {
@@ -410,39 +448,18 @@ fun WidgetPreviewCard(
                 }
                 Spacer(Modifier.weight(1f))
                 if (!isSample) {
-                    // 「同步中…」与时间戳互斥过渡：先退 120ms 再进 180ms，
-                    // 避免旧文案未消失、新时间戳已进场造成同框
-                    AnimatedContent(
-                        targetState = isLoading,
-                        transitionSpec = {
-                            fadeIn(tween(durationMillis = 180)) togetherWith
-                                fadeOut(tween(durationMillis = 120))
-                        },
-                        label = "syncStatusSwap",
-                    ) { loading ->
-                        if (loading) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    // 统一走 strings.xml 的 syncing（与桌面小组件同一份文案）
-                                    text = labelContext.getString(R.string.syncing),
-                                    color = colors.cobalt,
-                                    style = LinenCobaltTypography.countPill.copy(fontSize = 11.5.sp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                            }
-                        } else {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.graphicsLayer { alpha = compactAlpha },
-                            ) {
-                                Text(
-                                    text = lastUpdatedAt ?: "—:—",
-                                    color = colors.tertiary,
-                                    style = LinenCobaltTypography.monoSmall,
-                                )
-                                Spacer(Modifier.width(8.dp))
-                            }
-                        }
+                    // 加载中文案由顶部形态胶囊统一承担（「同步中…」），卡片这里只保留时间戳，
+                    // 避免同一时刻出现两处「同步中」；刷新进行中的即时反馈由右侧旋转图标提供
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.graphicsLayer { alpha = compactAlpha },
+                    ) {
+                        Text(
+                            text = lastUpdatedAt ?: "—:—",
+                            color = colors.tertiary,
+                            style = LinenCobaltTypography.monoSmall,
+                        )
+                        Spacer(Modifier.width(8.dp))
                     }
                     RefreshCircle(
                         enabled = !isLoading,

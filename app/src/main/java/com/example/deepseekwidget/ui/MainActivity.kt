@@ -138,6 +138,12 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        // 桌面刚添加过小组件时，回到应用即播放一次庆祝动效（标记由 WidgetReceiver 置位）
+        viewModel.consumePendingWidgetCelebration()
+    }
 }
 
 @Composable
@@ -413,6 +419,7 @@ fun MainScreen(viewModel: MainViewModel) {
                     onOpenUsage = { openExternalUrl(context, DEEPSEEK_USAGE_URL) },
                     onOpenApiKeys = { openExternalUrl(context, DEEPSEEK_API_KEYS_URL) },
                     onOpenTopUp = { openExternalUrl(context, DEEPSEEK_TOP_UP_URL) },
+                    syncCompletions = viewModel.syncCompletions,
                 )
             } else {
                 SettingsScreen(
