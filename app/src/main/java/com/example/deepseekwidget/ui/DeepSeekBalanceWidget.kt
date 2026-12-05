@@ -609,14 +609,17 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                         }
                     }
                 } else if (mediumSplit) {
-                    // Medium 宽尺寸（4×2）：左列 Hero + 右列明细托盘，底边对齐形成稳定锚线
+                    // Medium 宽尺寸（3×2 / 4×2）：左右两列占满顶栏以下的全部高度。
+                    // 此前 Row 是包裹高度 + 尾部 Spacer(defaultWeight)，内容整体沉底，
+                    // 上半部留下大片空白；改为 Row 吃满剩余高度后，左列主余额垂直居中、
+                    // 右列托盘纵向拉满，两块内容才真正平分这张卡片
                     Row(
-                        modifier = GlanceModifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Bottom,
+                        modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
+                        verticalAlignment = Alignment.Vertical.CenterVertically,
                     ) {
                         Column(
                             modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
-                            verticalAlignment = Alignment.Vertical.Bottom,
+                            verticalAlignment = Alignment.Vertical.CenterVertically,
                         ) {
                             HeroBlock(
                                 availableLabel = availableLabel,
@@ -632,7 +635,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                         }
                         Spacer(modifier = GlanceModifier.width(splitGapDp))
                         if (isWideSplit) {
-                            // 宽幅：两行「标签左 · 金额右」，卡片更宽更扁，左右重心与左侧标签行对齐
+                            // 宽幅：两行「标签左 · 金额右」，卡片更宽更扁
                             BreakdownTrayRows(
                                 symbol = symbol,
                                 grantedLabel = grantedLabel,
@@ -645,7 +648,8 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                                 horizontalPadding = 10.dp,
                                 verticalPadding = 6.dp,
                                 rowGap = 6.dp,
-                                modifier = GlanceModifier.width(trayReserveDp),
+                                stretchVertically = true,
+                                modifier = GlanceModifier.width(trayReserveDp).fillMaxHeight(),
                             )
                         } else {
                             BreakdownTrayColumn(
@@ -659,11 +663,11 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                                 maxWidthPx = trayMaxWidthPx,
                                 horizontalPadding = 10.dp,
                                 verticalPadding = 8.dp,
-                                modifier = GlanceModifier.width(trayReserveDp),
+                                stretchVertically = true,
+                                modifier = GlanceModifier.width(trayReserveDp).fillMaxHeight(),
                             )
                         }
                     }
-                    Spacer(modifier = GlanceModifier.defaultWeight())
                 } else {
                     // Medium 窄尺寸（2×2）：垂直堆叠
                     HeroBlock(
@@ -1004,6 +1008,8 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
         maxWidthPx: Int,
         horizontalPadding: Dp = 10.dp,
         verticalPadding: Dp = 8.dp,
+        // 托盘被拉到整列高度时，用上下弹性空白把内容垂直居中；包裹高度场景下为 0
+        stretchVertically: Boolean = false,
         modifier: GlanceModifier = GlanceModifier,
     ) {
         val context = LocalContext.current
@@ -1017,6 +1023,9 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                 .cornerRadius(8.dp)
                 .padding(horizontal = horizontalPadding, vertical = verticalPadding),
         ) {
+            if (stretchVertically) {
+                Spacer(modifier = GlanceModifier.defaultWeight())
+            }
             if (showGranted) {
                 Text(
                     text = grantedLabel,
@@ -1064,6 +1073,9 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                     maxWidthPx = maxWidthPx,
                 )
             }
+            if (stretchVertically) {
+                Spacer(modifier = GlanceModifier.defaultWeight())
+            }
         }
     }
 
@@ -1080,6 +1092,9 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
         horizontalPadding: Dp = 10.dp,
         verticalPadding: Dp = 6.dp,
         rowGap: Dp = 6.dp,
+        // 托盘被拉到整列高度时，用上下弹性空白把两行内容垂直居中；
+        // 包裹高度场景下这两段空白为 0，不影响其他尺寸
+        stretchVertically: Boolean = false,
         modifier: GlanceModifier = GlanceModifier,
     ) {
         val context = LocalContext.current
@@ -1087,14 +1102,16 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
         val showToppedUp = !displayToppedUp.isNullOrBlank()
         if (!showGranted && !showToppedUp) return
 
-        // 宽幅托盘：标签贴左、金额贴右，行高更矮，整体压扁拉宽，
-        // 既填补左列主金额与托盘之间的横向空隙，也让托盘上沿更贴近 Available 标签行
+        // 宽幅托盘：标签贴左、金额贴右，行高更矮，整体压扁拉宽
         Column(
             modifier = modifier
                 .background(ImageProvider(R.drawable.widget_tray_bg))
                 .cornerRadius(8.dp)
                 .padding(horizontal = horizontalPadding, vertical = verticalPadding),
         ) {
+            if (stretchVertically) {
+                Spacer(modifier = GlanceModifier.defaultWeight())
+            }
             if (showGranted) {
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),
@@ -1143,6 +1160,9 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                         maxWidthPx = maxWidthPx,
                     )
                 }
+            }
+            if (stretchVertically) {
+                Spacer(modifier = GlanceModifier.defaultWeight())
             }
         }
     }
