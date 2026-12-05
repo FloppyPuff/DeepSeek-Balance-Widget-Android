@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.6.3] - 2026-12-05
+
+### 桌面小组件槽位重构与自适应排版
+- **统一语义槽位与四档响应式布局**：将桌面小组件重构为 `Header / Hero / Breakdown` 固定语义槽位，统一操作热区至右上角并对齐阅读顺序（标签在上、金额在下）；`4×1` 底行严格底边对齐且内联明细改用紧凑单字标签（安全拼接非空金额段），`4×2` 左右分栏底边对齐，`4×4` 随高度连续放大主金额与托盘并封顶防留白；窄尺寸（`2×1 / 2×2`）顶栏自适应压缩品牌列。
+- **安全金额格式化与抗大字防崩版**：新增 `AmountFormatter`（基于 `BigDecimal` + `RoundingMode.DOWN` 向零截断，托盘 `≥ 10000` / `4×1` 内联 `≥ 1000` 省略小数，并在 `4×2 / 4×3 / 4×4` 启用千分位分组）；小组件系统 `fontScale` 与位图 `scaledDensity` 上限收敛至 `1.1×`，防止系统超大字号撑破窄组件。
+- **双语收口、视觉层级与冷启动响应优化**：小组件文案全部收口至 `values/strings.xml` 与 `values-zh/strings.xml`（遵循 `WidgetLabelMode`），同步脱敏无障碍朗读文案；移除 `widget_tray_bg.xml` 冗余描边并拉深夜间内槽 `#0D0F14` 层次；将 `DeepSeekWidgetApp` 冷启动 Keystore/WorkManager 初始化迁出主线程，并将 `ToggleMaskAction` 触感后置到重绘之后，提升点击显隐响应速度。
+
 ## [v1.6.2] - 2026-12-04
 
 ### 图标矢量路径修复

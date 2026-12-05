@@ -434,8 +434,8 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                             statusColor = statusColor,
                             compact = true,
                             isNarrow = isNarrow,
+                            modifier = GlanceModifier.defaultWeight(),
                         )
-                        Spacer(modifier = GlanceModifier.defaultWeight())
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             MaskButton(size = 22.dp, iconSize = 11.dp, isMasked = isMasked)
                             Spacer(modifier = GlanceModifier.width(4.dp))
@@ -454,7 +454,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                             contentDescription = labelContext.getString(
                                 R.string.hero_balance_cd,
                                 symbol,
-                                balance,
+                                displayBalance,
                             ),
                             colorFilter = ColorFilter.tint(balanceInkColor),
                             modifier = GlanceModifier
@@ -465,13 +465,21 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                                 ),
                         )
                         Spacer(modifier = GlanceModifier.defaultWeight())
-                        if (!isNarrow &&
-                            (!compactGranted.isNullOrBlank() || !compactToppedUp.isNullOrBlank())
-                        ) {
-                            val maskSep = if (isMasked) " " else ""
+                        val compactLine = if (!isNarrow) {
+                            AmountFormatter.formatCompactBreakdownLine(
+                                grantedLabel = compactGrantedLabel,
+                                grantedAmount = compactGranted,
+                                toppedUpLabel = compactToppedUpLabel,
+                                toppedUpAmount = compactToppedUp,
+                                symbol = symbol,
+                                isMasked = isMasked,
+                            )
+                        } else {
+                            null
+                        }
+                        if (compactLine != null) {
                             Text(
-                                text = "$compactGrantedLabel $symbol$maskSep$compactGranted · " +
-                                    "$compactToppedUpLabel $symbol$maskSep$compactToppedUp",
+                                text = compactLine,
                                 style = TextStyle(
                                     color = ColorProvider(R.color.muted_ink),
                                     fontSize = compactBreakdownFontSize,
@@ -511,7 +519,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                             labelSpacing = if (isNarrow) 4.dp else 6.dp,
                             balanceBitmap = balanceBitmap,
                             symbol = symbol,
-                            balance = balance,
+                            balance = displayBalance,
                             balanceInkColor = balanceInkColor,
                             heroWidthDp = heroWidthDp,
                             heroHeightDp = heroHeightDp,
@@ -568,7 +576,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                                 labelSpacing = 6.dp,
                                 balanceBitmap = balanceBitmap,
                                 symbol = symbol,
-                                balance = balance,
+                                balance = displayBalance,
                                 balanceInkColor = balanceInkColor,
                                 heroWidthDp = heroWidthDp,
                                 heroHeightDp = heroHeightDp,
@@ -598,7 +606,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                         labelSpacing = 4.dp,
                         balanceBitmap = balanceBitmap,
                         symbol = symbol,
-                        balance = balance,
+                        balance = displayBalance,
                         balanceInkColor = balanceInkColor,
                         heroWidthDp = heroWidthDp,
                         heroHeightDp = heroHeightDp,

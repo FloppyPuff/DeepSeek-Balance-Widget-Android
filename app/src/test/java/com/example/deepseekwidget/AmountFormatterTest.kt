@@ -99,4 +99,27 @@ class AmountFormatterTest {
         assertEquals("0.00", AmountFormatter.withGrouping("0.00"))
         assertNull(AmountFormatter.withGrouping(null))
     }
+
+    @Test
+    fun compactBreakdownLineFormatsBothOrSingleSideWithoutNull() {
+        assertEquals(
+            "赠 ¥10.00 · 充 ¥20.00",
+            AmountFormatter.formatCompactBreakdownLine("赠", "10.00", "充", "20.00", "¥", isMasked = false),
+        )
+        assertEquals(
+            "G $ •••• · T $ ••••",
+            AmountFormatter.formatCompactBreakdownLine("G", "••••", "T", "••••", "$", isMasked = true),
+        )
+        assertEquals(
+            "充 ¥20.00",
+            AmountFormatter.formatCompactBreakdownLine("赠", null, "充", "20.00", "¥", isMasked = false),
+        )
+        assertEquals(
+            "赠 ¥10.00",
+            AmountFormatter.formatCompactBreakdownLine("赠", "10.00", "充", "", "¥", isMasked = false),
+        )
+        assertNull(
+            AmountFormatter.formatCompactBreakdownLine("赠", null, "充", " ", "¥", isMasked = false),
+        )
+    }
 }

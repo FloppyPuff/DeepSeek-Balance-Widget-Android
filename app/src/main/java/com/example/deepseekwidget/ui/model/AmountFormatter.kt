@@ -64,6 +64,29 @@ object AmountFormatter {
     }
 
     /**
+     * 组装 4×1 窄条内联明细文本：仅保留非空金额段，避免单侧缺省时拼接出字面 "null"。
+     */
+    fun formatCompactBreakdownLine(
+        grantedLabel: String,
+        grantedAmount: String?,
+        toppedUpLabel: String,
+        toppedUpAmount: String?,
+        symbol: String,
+        isMasked: Boolean,
+    ): String? {
+        val maskSep = if (isMasked) " " else ""
+        val parts = buildList {
+            if (!grantedAmount.isNullOrBlank()) {
+                add("$grantedLabel $symbol$maskSep$grantedAmount")
+            }
+            if (!toppedUpAmount.isNullOrBlank()) {
+                add("$toppedUpLabel $symbol$maskSep$toppedUpAmount")
+            }
+        }
+        return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+    }
+
+    /**
      * 向下截断为整数（向零截断）：`9876.54` → `9876`，`-12345.67` → `-12345`。
      *
      * 使用 [BigDecimal] 而非 `Double.toLong()`，避免二进制浮点误差影响末位。
