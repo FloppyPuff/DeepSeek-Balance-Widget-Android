@@ -131,4 +131,14 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.1")
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
     testImplementation("org.json:json:20240303")
+
+    // Instrumentation tests（真机 UI 冒烟：启动、切页、弹窗）
+    androidTestImplementation(composeBom)
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    // Compose 测试经 Espresso.onIdle 同步；espresso-core 3.5.0 仍调用 API 35 已移除的
+    // InputManager.getInstance()，在 Android 15+ 真机上会直接抛 NoSuchMethodException
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
