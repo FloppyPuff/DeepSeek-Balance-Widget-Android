@@ -33,8 +33,12 @@ class RefreshBalanceAction : ActionCallback {
 
         // 防抖拦截 + 失效加载态兜底：进程死亡残留的 IS_LOADING=true 超过失效阈值后不再拦截，
         // 下一次点击即可恢复刷新，否则按钮会被永久防抖
-        if (WidgetSyncRepository.isEffectiveLoading(isLoading, lastTimestamp, now) ||
-            (now - lastTimestamp < WidgetSyncRepository.MIN_REFRESH_INTERVAL_MS)
+        if (!WidgetSyncRepository.shouldAllowRefresh(
+                isLoading = isLoading,
+                loadingSinceMs = lastTimestamp,
+                lastRefreshAtMs = lastTimestamp,
+                nowMs = now,
+            )
         ) {
             return
         }

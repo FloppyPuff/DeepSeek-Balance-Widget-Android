@@ -16,7 +16,7 @@ object WidgetPrefsKeys {
     val UPDATED_AT = stringPreferencesKey("updated_at")
     val IS_LOADING = booleanPreferencesKey("is_loading")
     val HAS_ERROR = booleanPreferencesKey("has_error")
-    val ERROR_MSG = stringPreferencesKey("error_msg")
+    // 错误原因不再写入小组件预置状态：界面从未读取它，真正的错误文案统一由 BalanceCache 持有
     val IS_AVAILABLE = booleanPreferencesKey("is_available")
     val IS_LOW_BALANCE = booleanPreferencesKey("is_low_balance")
     val LAST_REFRESH_TIMESTAMP = longPreferencesKey("last_refresh_timestamp")

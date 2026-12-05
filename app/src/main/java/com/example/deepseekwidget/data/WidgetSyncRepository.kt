@@ -50,6 +50,20 @@ class WidgetSyncRepository(private val context: Context) {
             isLoading && (nowMs - loadingSinceMs <= LOADING_STALENESS_MS)
 
         /**
+         * 是否放行一次手动刷新：加载中（且未失效）或仍在 3 秒防抖窗口内则拦截。
+         * 供 [RefreshBalanceAction] 与单测共用，避免测试另写一份副本逻辑。
+         */
+        fun shouldAllowRefresh(
+            isLoading: Boolean,
+            loadingSinceMs: Long,
+            lastRefreshAtMs: Long,
+            nowMs: Long,
+        ): Boolean {
+            if (isEffectiveLoading(isLoading, loadingSinceMs, nowMs)) return false
+            return nowMs - lastRefreshAtMs >= MIN_REFRESH_INTERVAL_MS
+        }
+
+        /**
          * 补足加载态最短可见时长，返回实际等待的毫秒数（网络已超时的返回 0）。
          * 耗时先按 0 截断：系统时间回拨时不至于算出超过 [MIN_LOADING_VISIBLE_MS] 的等待。
          * 纯计算，便于单测直接覆盖边界。
@@ -137,7 +151,7 @@ class WidgetSyncRepository(private val context: Context) {
      * 执行单组件同步刷新
      * @return Result<BalanceData> 同步结果
      */
-    suspend fun syncWidget(glanceId: GlanceId, force: Boolean = false): Result<BalanceData> {
+    suspend fun syncWidget(glanceId: GlanceId): Result<BalanceData> {
         // 加载态起始时间：RefreshBalanceAction 在调用前刚写入 IS_LOADING = true
         val loadingStartedAt = System.currentTimeMillis()
         val apiKey = SecureKeyStore.getApiKey(context)
@@ -146,7 +160,6 @@ class WidgetSyncRepository(private val context: Context) {
                 updateAppWidgetState(context, glanceId) { prefs ->
                     prefs[WidgetPrefsKeys.IS_LOADING] = false
                     prefs[WidgetPrefsKeys.HAS_ERROR] = true
-                    prefs[WidgetPrefsKeys.ERROR_MSG] = "Missing API Key"
                 }
                 DeepSeekBalanceWidget().update(context, glanceId)
             }
@@ -181,7 +194,6 @@ class WidgetSyncRepository(private val context: Context) {
                     prefs[WidgetPrefsKeys.TOPPED_UP_BALANCE] = data.toppedUpBalance
                     prefs[WidgetPrefsKeys.UPDATED_AT] = timeStr
                     prefs[WidgetPrefsKeys.HAS_ERROR] = false
-                    prefs[WidgetPrefsKeys.ERROR_MSG] = ""
                     prefs[WidgetPrefsKeys.IS_AVAILABLE] = data.isAvailable
                     val isLow = data.isLowBalance(threshold)
                     prefs[WidgetPrefsKeys.IS_LOW_BALANCE] = isLow
@@ -189,7 +201,6 @@ class WidgetSyncRepository(private val context: Context) {
                     checkAndNotifyLowBalance(data, threshold)
                 }.onFailure { error ->
                     prefs[WidgetPrefsKeys.HAS_ERROR] = true
-                    prefs[WidgetPrefsKeys.ERROR_MSG] = error.localizedMessage ?: "Sync Failed"
                 }
             }
             DeepSeekBalanceWidget().update(context, glanceId)
@@ -252,12 +263,10 @@ class WidgetSyncRepository(private val context: Context) {
                         prefs[WidgetPrefsKeys.TOPPED_UP_BALANCE] = data.toppedUpBalance
                         prefs[WidgetPrefsKeys.UPDATED_AT] = timeStr
                         prefs[WidgetPrefsKeys.HAS_ERROR] = false
-                        prefs[WidgetPrefsKeys.ERROR_MSG] = ""
                         prefs[WidgetPrefsKeys.IS_AVAILABLE] = data.isAvailable
                         prefs[WidgetPrefsKeys.IS_LOW_BALANCE] = data.isLowBalance(threshold)
                     }.onFailure { error ->
                         prefs[WidgetPrefsKeys.HAS_ERROR] = true
-                        prefs[WidgetPrefsKeys.ERROR_MSG] = error.localizedMessage ?: "Sync Failed"
                     }
                 }
                 DeepSeekBalanceWidget().update(context, id)

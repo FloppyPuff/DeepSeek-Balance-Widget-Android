@@ -72,7 +72,7 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -147,7 +147,7 @@ fun MainScreen(viewModel: MainViewModel) {
     val colors = LocalLinenColors.current
     val context = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val clipboardManager = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
     val snackbarHostState = remember { SnackbarHostState() }
     val reducedMotion = rememberReducedMotion()
     val haptics = rememberLinenHapticController(enabled = uiState.isHapticFeedbackEnabled)
@@ -394,9 +394,19 @@ fun MainScreen(viewModel: MainViewModel) {
                     },
                     onCancelEdit = ::closeKeyEditor,
                     onPasteKey = {
-                        clipboardManager.getText()?.text?.let {
-                            keyDraft = it.trim()
-                            localErrorText = null
+                        // LocalClipboardManager 已弃用：改用挂起式 LocalClipboard。
+                        // 读取失败（剪贴板为空/被系统拒绝）时静默忽略，不打断输入
+                        scope.launch {
+                            val entry = runCatching { clipboard.getClipEntry() }.getOrNull()
+                            val pasted = entry?.clipData
+                                ?.takeIf { it.itemCount > 0 }
+                                ?.getItemAt(0)
+                                ?.coerceToText(context)
+                                ?.toString()
+                            pasted?.takeIf { it.isNotBlank() }?.let {
+                                keyDraft = it.trim()
+                                localErrorText = null
+                            }
                         }
                     },
                     onSubmitKey = ::submitKey,
