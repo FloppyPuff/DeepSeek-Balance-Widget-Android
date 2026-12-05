@@ -168,7 +168,10 @@ fun BalanceScreen(
             indicator = {
                 PullToRefreshDefaults.Indicator(
                     state = pullState,
-                    isRefreshing = uiState.isLoading && uiState.isConfigured,
+                    // 视觉上只在「拉动阶段」显示进度圈：松手进入刷新后由余额卡自身的
+                    // 「同步中…」+ 图标转圈承担加载反馈，避免顶部圆圈与卡片内两套加载态并存。
+                    // 下拉手势与刷新状态本身仍由 PullToRefreshBox 的 isRefreshing 驱动
+                    isRefreshing = false,
                     containerColor = colors.card,
                     color = colors.cobalt,
                     modifier = Modifier

@@ -131,6 +131,7 @@
     <string name="widget_label_available">可用余额</string>
     <string name="widget_label_granted">赠送</string>
     <string name="widget_label_topped_up">充值</string>
+    <string name="widget_updated_at">更新于 %1$s</string>
     <string name="widget_label_granted_compact">赠</string>
     <string name="widget_label_topped_up_compact">充</string>
     <string name="widget_badge_err">ERR</string>

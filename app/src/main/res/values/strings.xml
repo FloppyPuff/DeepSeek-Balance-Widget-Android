@@ -131,6 +131,7 @@
     <string name="widget_label_available">Available</string>
     <string name="widget_label_granted">Granted</string>
     <string name="widget_label_topped_up">Top-up</string>
+    <string name="widget_updated_at">Updated %1$s</string>
     <string name="widget_label_granted_compact">G</string>
     <string name="widget_label_topped_up_compact">T</string>
     <string name="widget_badge_err">ERR</string>

@@ -71,7 +71,9 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.deepseekwidget.R
+import com.example.deepseekwidget.data.AppLanguage
 import com.example.deepseekwidget.data.BalanceData
+import com.example.deepseekwidget.data.LocaleHelper
 import com.example.deepseekwidget.ui.haptics.LocalLinenHaptics
 import com.example.deepseekwidget.ui.model.BalanceStatusKind
 import com.example.deepseekwidget.ui.model.BalanceVisualStateResolver
@@ -109,6 +111,14 @@ fun WidgetPreviewCard(
     val context = LocalContext.current
     val density = LocalDensity.current
     val refreshDescription = appStr(R.string.action_refresh)
+    // 预览卡模拟的是桌面小组件，文案跟随 WidgetLabelMode 而非应用语言；
+    // 因此取对应语言的资源上下文读取 strings.xml，而不是直接用 appStr / 应用语言上下文
+    val labelContext = remember(context, useEnglishLabels) {
+        LocaleHelper.localizedContext(
+            context,
+            if (useEnglishLabels) AppLanguage.EN else AppLanguage.ZH,
+        )
+    }
 
     val isSample = !isConfigured
     val hasData = isConfigured && balanceData != null
@@ -411,9 +421,8 @@ fun WidgetPreviewCard(
                         if (loading) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    // 与桌面小组件文案保持一致（values / values-zh 的 syncing），
-                                    // 预览卡跟随 WidgetLabelMode 而非应用语言，故此处不取 appStr
-                                    text = if (useEnglishLabels) "Syncing…" else "同步中…",
+                                    // 统一走 strings.xml 的 syncing（与桌面小组件同一份文案）
+                                    text = labelContext.getString(R.string.syncing),
                                     color = colors.cobalt,
                                     style = LinenCobaltTypography.countPill.copy(fontSize = 11.5.sp),
                                 )
@@ -544,7 +553,7 @@ fun WidgetPreviewCard(
                             ),
                     ) {
                         Text(
-                            text = if (useEnglishLabels) "Available" else "可用余额",
+                            text = labelContext.getString(R.string.widget_label_available),
                             color = colors.secondary,
                             fontFamily = LinenUiFont,
                             fontSize = 11.sp,
@@ -558,7 +567,7 @@ fun WidgetPreviewCard(
                         Spacer(Modifier.weight(1f))
                         if (!isSample && !isLoading) {
                             val updatedText = if (lastUpdatedAt != null) {
-                                if (useEnglishLabels) "Updated $lastUpdatedAt" else "更新于 $lastUpdatedAt"
+                                labelContext.getString(R.string.widget_updated_at, lastUpdatedAt)
                             } else {
                                 "—:—"
                             }
@@ -572,8 +581,8 @@ fun WidgetPreviewCard(
 
                     Spacer(Modifier.weight(1f))
 
-                    val grantedLabel = if (useEnglishLabels) "Granted" else "赠送"
-                    val toppedUpLabel = if (useEnglishLabels) "Top-up" else "充值"
+                    val grantedLabel = labelContext.getString(R.string.widget_label_granted)
+                    val toppedUpLabel = labelContext.getString(R.string.widget_label_topped_up)
                     val trayShape = RoundedCornerShape(12.dp)
 
                     Row(

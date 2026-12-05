@@ -87,6 +87,15 @@ private val LocalLabelContext = staticCompositionLocalOf<Context?> { null }
  */
 private val BRAND_DOT_MIN_WIDTH = 125.dp
 
+/**
+ * 窄尺寸下「品牌名 + 状态角标」同时显示所需的最小宽度。
+ *
+ * 两者并排约需 44dp（品牌名）+ 5dp（间距）+ 22dp（角标）= 71dp；窄尺寸品牌区可用宽度
+ * 约为 `宽度 - 24dp 内边距 - 48dp 操作区`。宽度不足时优先保留角标、收起品牌名——
+ * LOW / OFF / ERR 是状态语义，比品牌文字更需要被看到（品牌圆点仍按状态着色）。
+ */
+private val BRAND_WITH_BADGE_MIN_WIDTH = 143.dp
+
 class DeepSeekBalanceWidget : GlanceAppWidget() {
 
     override val stateDefinition = PreferencesGlanceStateDefinition
@@ -431,6 +440,9 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
         // （异常态由 LOW / OFF / ERR 角标承载语义，而角标本身更占横向空间）
         val showBrandDot = !isNarrow ||
             (statusLabel == null && size.width >= BRAND_DOT_MIN_WIDTH)
+        // 品牌名与状态角标并排会超出窄尺寸的横向预算：宽度不足时收起品牌名，保住角标
+        val showBrandName = !(isNarrow && statusLabel != null &&
+            size.width < BRAND_WITH_BADGE_MIN_WIDTH)
 
         Column(
             modifier = GlanceModifier
@@ -457,6 +469,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                             compact = true,
                             isNarrow = isNarrow,
                             showDot = showBrandDot,
+                            showName = showBrandName,
                             modifier = GlanceModifier.defaultWeight(),
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -523,6 +536,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                     isMasked = isMasked,
                     isLoading = isLoading,
                     showBrandDot = showBrandDot,
+                    showBrandName = showBrandName,
                 )
 
                 Spacer(modifier = GlanceModifier.height(if (isNarrow) 4.dp else 6.dp))
@@ -670,6 +684,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
         compact: Boolean,
         isNarrow: Boolean,
         showDot: Boolean,
+        showName: Boolean,
         modifier: GlanceModifier = GlanceModifier,
     ) {
         val context = LocalContext.current
@@ -692,15 +707,17 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                 ) {}
                 Spacer(modifier = GlanceModifier.width(dotGapDp))
             }
-            Text(
-                text = "DEEPSEEK",
-                style = TextStyle(
-                    color = ColorProvider(R.color.secondary_ink),
-                    fontSize = nameFontSize,
-                    fontWeight = FontWeight.Medium,
-                ),
-                maxLines = 1,
-            )
+            if (showName) {
+                Text(
+                    text = "DEEPSEEK",
+                    style = TextStyle(
+                        color = ColorProvider(R.color.secondary_ink),
+                        fontSize = nameFontSize,
+                        fontWeight = FontWeight.Medium,
+                    ),
+                    maxLines = 1,
+                )
+            }
             if (statusLabel != null) {
                 Spacer(modifier = GlanceModifier.width(5.dp))
                 Box(
@@ -741,6 +758,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
         isMasked: Boolean,
         isLoading: Boolean,
         showBrandDot: Boolean,
+        showBrandName: Boolean,
     ) {
         val buttonSize = if (isNarrow) 21.dp else 23.dp
         val buttonIconSize = if (isNarrow) 11.dp else 12.dp
@@ -756,6 +774,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                 compact = false,
                 isNarrow = isNarrow,
                 showDot = showBrandDot,
+                showName = showBrandName,
                 modifier = GlanceModifier.defaultWeight(),
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
