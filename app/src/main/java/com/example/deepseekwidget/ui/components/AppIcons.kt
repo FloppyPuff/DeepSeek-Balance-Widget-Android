@@ -2,6 +2,7 @@ package com.example.deepseekwidget.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -11,8 +12,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.deepseekwidget.R
 
 @Composable
 fun KeyOutlineGlyph(
@@ -91,24 +94,13 @@ fun RefreshGlyph(
     modifier: Modifier = Modifier,
     size: Dp = 16.dp,
 ) {
-    Canvas(modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        val stroke = w * 0.105f
-        drawArc(
-            color = tint,
-            startAngle = 50f,
-            sweepAngle = 285f,
-            useCenter = false,
-            topLeft = Offset(w * 0.16f, h * 0.16f),
-            size = Size(w * 0.68f, h * 0.68f),
-            style = Stroke(width = stroke, cap = StrokeCap.Round),
-        )
-        val arrow = Path().apply {
-            moveTo(w * 0.73f, h * 0.12f)
-            lineTo(w * 0.92f, h * 0.15f)
-            lineTo(w * 0.85f, h * 0.32f)
-        }
-        drawPath(arrow, color = tint, style = Stroke(width = stroke, cap = StrokeCap.Round))
-    }
+    // 直接渲染桌面小组件用的 ic_refresh_minimal，两端图标几何永远一致。
+    // 之前是手绘 Canvas 副本，箭头坐标漂在圆弧半径之外导致箭头错位，
+    // 且 v1.6.2 修复 drawable（closes #1）时未同步这份副本
+    Icon(
+        painter = painterResource(R.drawable.ic_refresh_minimal),
+        contentDescription = null,
+        tint = tint,
+        modifier = modifier.size(size),
+    )
 }

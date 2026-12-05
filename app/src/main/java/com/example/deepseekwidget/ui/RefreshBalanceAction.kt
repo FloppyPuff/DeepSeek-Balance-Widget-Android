@@ -31,7 +31,11 @@ class RefreshBalanceAction : ActionCallback {
         val lastTimestamp = currentState[WidgetPrefsKeys.LAST_REFRESH_TIMESTAMP] ?: 0L
         val now = System.currentTimeMillis()
 
-        if (isLoading || (now - lastTimestamp < WidgetSyncRepository.MIN_REFRESH_INTERVAL_MS)) {
+        // 防抖拦截 + 失效加载态兜底：进程死亡残留的 IS_LOADING=true 超过失效阈值后不再拦截，
+        // 下一次点击即可恢复刷新，否则按钮会被永久防抖
+        if (WidgetSyncRepository.isEffectiveLoading(isLoading, lastTimestamp, now) ||
+            (now - lastTimestamp < WidgetSyncRepository.MIN_REFRESH_INTERVAL_MS)
+        ) {
             return
         }
 

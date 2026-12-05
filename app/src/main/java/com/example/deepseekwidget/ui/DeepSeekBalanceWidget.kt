@@ -21,6 +21,7 @@ import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.CircularProgressIndicator
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionRunCallback
@@ -51,6 +52,7 @@ import com.example.deepseekwidget.data.AppLanguage
 import com.example.deepseekwidget.data.BalanceCache
 import com.example.deepseekwidget.data.LocaleHelper
 import com.example.deepseekwidget.data.SecureKeyStore
+import com.example.deepseekwidget.data.WidgetSyncRepository
 import com.example.deepseekwidget.ui.model.AmountFormatter
 import com.example.deepseekwidget.ui.model.BalanceStatusKind
 import com.example.deepseekwidget.ui.model.BalanceVisualState
@@ -75,6 +77,15 @@ import kotlin.math.roundToInt
  * 供各子组件读取 strings.xml，避免逐层透传参数。
  */
 private val LocalLabelContext = staticCompositionLocalOf<Context?> { null }
+
+/**
+ * 窄尺寸（2×1 / 2×2 / 2×3）显示品牌圆点所需的最小宽度。
+ *
+ * 横向预算：`宽度 - 左右内边距 24dp - 右侧操作区约 48dp`。品牌名在 9sp 下约占 44dp，
+ * 加上圆点 5dp + 间距 4dp 需要约 53dp，因此宽度低于此值时收起圆点，
+ * 优先保证「DEEPSEEK」不被裁切。更窄的尺寸（<115dp）连品牌名本身都放不下，属既有行为。
+ */
+private val BRAND_DOT_MIN_WIDTH = 125.dp
 
 class DeepSeekBalanceWidget : GlanceAppWidget() {
 
@@ -135,7 +146,14 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                     val granted = prefs[WidgetPrefsKeys.GRANTED_BALANCE] ?: cached.data?.grantedBalance
                     val toppedUp = prefs[WidgetPrefsKeys.TOPPED_UP_BALANCE] ?: cached.data?.toppedUpBalance
                     val updatedAt = prefs[WidgetPrefsKeys.UPDATED_AT] ?: cached.updatedAt ?: "--:--"
-                    val isLoading = prefs[WidgetPrefsKeys.IS_LOADING] ?: false
+                    // IS_LOADING 持久化在 DataStore：同步中途进程被杀会残留 true。超过失效阈值
+                    // 即按非加载态渲染，避免永远「同步中」/永远转圈；刷新侧 RefreshBalanceAction
+                    // 有同一口径的兜底，保证按钮不被残留态永久拦截
+                    val isLoading = WidgetSyncRepository.isEffectiveLoading(
+                        isLoading = prefs[WidgetPrefsKeys.IS_LOADING] ?: false,
+                        loadingSinceMs = prefs[WidgetPrefsKeys.LAST_REFRESH_TIMESTAMP] ?: 0L,
+                        nowMs = System.currentTimeMillis(),
+                    )
                     val hasError = prefs[WidgetPrefsKeys.HAS_ERROR] ?: cached.hasError
                     val isAvailable = prefs[WidgetPrefsKeys.IS_AVAILABLE] ?: cached.data?.isAvailable ?: true
                     val threshold = SecureKeyStore.getLowBalanceThreshold(context)
@@ -409,6 +427,10 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
         val balanceInkColor = ColorProvider(
             if (visualState.isHeroAmountDanger) R.color.status_warning else R.color.primary_ink
         )
+        // 品牌圆点：宽尺寸始终显示；窄尺寸仅在横向余量足够且没有状态角标挤占时显示
+        // （异常态由 LOW / OFF / ERR 角标承载语义，而角标本身更占横向空间）
+        val showBrandDot = !isNarrow ||
+            (statusLabel == null && size.width >= BRAND_DOT_MIN_WIDTH)
 
         Column(
             modifier = GlanceModifier
@@ -434,12 +456,13 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                             statusColor = statusColor,
                             compact = true,
                             isNarrow = isNarrow,
+                            showDot = showBrandDot,
                             modifier = GlanceModifier.defaultWeight(),
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             MaskButton(size = 22.dp, iconSize = 11.dp, isMasked = isMasked)
                             Spacer(modifier = GlanceModifier.width(4.dp))
-                            RefreshButton(size = 22.dp, iconSize = 11.dp)
+                            RefreshButton(size = 22.dp, iconSize = 11.dp, isLoading = isLoading)
                         }
                     }
 
@@ -498,6 +521,8 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                     timeText = timeText,
                     timeColor = timeColor,
                     isMasked = isMasked,
+                    isLoading = isLoading,
+                    showBrandDot = showBrandDot,
                 )
 
                 Spacer(modifier = GlanceModifier.height(if (isNarrow) 4.dp else 6.dp))
@@ -644,26 +669,28 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
         statusColor: ColorProvider,
         compact: Boolean,
         isNarrow: Boolean,
+        showDot: Boolean,
         modifier: GlanceModifier = GlanceModifier,
     ) {
         val context = LocalContext.current
-        val dotFontSize = lockedSp(context, if (compact) 8f else if (isNarrow) 9f else 10f)
+        // 圆点用绘制圆形而非 "● " 字形：字形自带字身与空格，约占 10dp；绘制圆点仅 5dp + 4dp 间距，
+        // 是窄尺寸能放回圆点的前提，观感也与应用内预览卡（6dp 实心圆）一致
+        val dotDp = if (compact) 5.dp else 6.dp
+        val dotGapDp = if (compact) 4.dp else 5.dp
         val nameFontSize = lockedSp(context, if (compact) 9f else if (isNarrow) 10f else 11f)
         val badgeFontSize = lockedSp(context, if (compact) 8f else 9f)
         Row(
             modifier = modifier,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // 窄宽度（2×1 / 2×2 / 2×3）隐藏品牌圆点，省出约 10dp 横向余量给右侧操作区；
-            // 异常态仍有 LOW / OFF / ERR 角标承载语义，不依赖圆点颜色
-            if (!isNarrow) {
-                Text(
-                    text = "● ",
-                    style = TextStyle(
-                        color = statusColor,
-                        fontSize = dotFontSize,
-                    ),
-                )
+            if (showDot) {
+                Box(
+                    modifier = GlanceModifier
+                        .size(dotDp)
+                        .background(statusColor)
+                        .cornerRadius(dotDp / 2),
+                ) {}
+                Spacer(modifier = GlanceModifier.width(dotGapDp))
             }
             Text(
                 text = "DEEPSEEK",
@@ -712,6 +739,8 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
         timeText: String,
         timeColor: ColorProvider,
         isMasked: Boolean,
+        isLoading: Boolean,
+        showBrandDot: Boolean,
     ) {
         val buttonSize = if (isNarrow) 21.dp else 23.dp
         val buttonIconSize = if (isNarrow) 11.dp else 12.dp
@@ -726,6 +755,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                 statusColor = statusColor,
                 compact = false,
                 isNarrow = isNarrow,
+                showDot = showBrandDot,
                 modifier = GlanceModifier.defaultWeight(),
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -743,7 +773,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                 }
                 MaskButton(size = buttonSize, iconSize = buttonIconSize, isMasked = isMasked)
                 Spacer(modifier = GlanceModifier.width(4.dp))
-                RefreshButton(size = buttonSize, iconSize = buttonIconSize)
+                RefreshButton(size = buttonSize, iconSize = buttonIconSize, isLoading = isLoading)
             }
         }
     }
@@ -1041,6 +1071,7 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
     private fun RefreshButton(
         size: Dp = 26.dp,
         iconSize: Dp = 13.dp,
+        isLoading: Boolean,
     ) {
         val labelContext = LocalLabelContext.current ?: LocalContext.current
         Box(
@@ -1054,12 +1085,21 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Image(
-                provider = ImageProvider(R.drawable.ic_refresh_minimal),
-                contentDescription = labelContext.getString(R.string.widget_cd_refresh),
-                colorFilter = ColorFilter.tint(ColorProvider(R.color.accent_deepseek)),
-                modifier = GlanceModifier.size(iconSize),
-            )
+            if (isLoading) {
+                // 加载中：Glance 内置不确定态进度圈。动画由 launcher 端原生 ProgressBar 播放，
+                // 无需逐帧 update 小组件；样式为系统转圈，RemoteViews 无法让品牌图标自转
+                CircularProgressIndicator(
+                    modifier = GlanceModifier.size(iconSize),
+                    color = ColorProvider(R.color.accent_deepseek),
+                )
+            } else {
+                Image(
+                    provider = ImageProvider(R.drawable.ic_refresh_minimal),
+                    contentDescription = labelContext.getString(R.string.widget_cd_refresh),
+                    colorFilter = ColorFilter.tint(ColorProvider(R.color.accent_deepseek)),
+                    modifier = GlanceModifier.size(iconSize),
+                )
+            }
         }
     }
 }

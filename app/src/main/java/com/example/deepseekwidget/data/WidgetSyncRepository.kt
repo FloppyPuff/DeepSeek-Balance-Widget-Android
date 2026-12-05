@@ -16,6 +16,7 @@ import com.example.deepseekwidget.ui.DeepSeekBalanceWidget
 import com.example.deepseekwidget.ui.MainActivity
 import com.example.deepseekwidget.ui.WidgetMaskManager
 import com.example.deepseekwidget.ui.WidgetPrefsKeys
+import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -30,6 +31,43 @@ class WidgetSyncRepository(private val context: Context) {
         const val LOW_BALANCE_CHANNEL_ID = "deepseek_low_balance_channel"
         const val NOTIFICATION_ID_LOW_BALANCE = 1001
         const val MIN_REFRESH_INTERVAL_MS = 3000L // 3 秒防抖
+
+        // 加载态失效阈值：IS_LOADING 持久化在 DataStore，同步中途进程被杀会残留 true，
+        // 导致小组件永远卡在「同步中」且刷新按钮被防抖永久拦截。阈值覆盖 OkHttp 最坏
+        // 情况（10s 连接 + 10s 读超时）并留余量，超过即视为无效残留。
+        const val LOADING_STALENESS_MS = 30_000L
+
+        // 「同步中…」最短可见时长：网络快时一次往返仅 150–300ms，文字一闪而过，
+        // 用户感知不到刷新已触发。小于该时长时补足等待，让加载反馈可被看见；
+        // 网络慢于该值时 delay 为 0，不额外增加延迟。
+        const val MIN_LOADING_VISIBLE_MS = 1_000L
+
+        /**
+         * 小组件加载态是否有效：距刷新动作开始不超过 [LOADING_STALENESS_MS]。
+         * 供 provideGlance 渲染与 RefreshBalanceAction 防抖共用，保证两处口径一致。
+         */
+        fun isEffectiveLoading(isLoading: Boolean, loadingSinceMs: Long, nowMs: Long): Boolean =
+            isLoading && (nowMs - loadingSinceMs <= LOADING_STALENESS_MS)
+
+        /**
+         * 补足加载态最短可见时长，返回实际等待的毫秒数（网络已超时的返回 0）。
+         * 耗时先按 0 截断：系统时间回拨时不至于算出超过 [MIN_LOADING_VISIBLE_MS] 的等待。
+         * 纯计算，便于单测直接覆盖边界。
+         */
+        fun remainingMinLoadingMs(startedAtMs: Long, nowMs: Long): Long {
+            val elapsed = (nowMs - startedAtMs).coerceAtLeast(0L)
+            return (MIN_LOADING_VISIBLE_MS - elapsed).coerceAtLeast(0L)
+        }
+    }
+
+    /**
+     * 在结束加载态、写回最终状态之前调用：保证「同步中…」至少可见
+     * [MIN_LOADING_VISIBLE_MS]。覆盖小组件手动刷新、主应用同步与 QS 磁贴三个入口，
+     * 因为它们最终都汇入这里的 [syncWidget] / [syncAllWidgets]。
+     */
+    private suspend fun holdMinLoadingVisible(startedAtMs: Long) {
+        val remain = remainingMinLoadingMs(startedAtMs, System.currentTimeMillis())
+        if (remain > 0L) delay(remain)
     }
 
     private suspend fun updateAllWidgetStates(
@@ -100,6 +138,8 @@ class WidgetSyncRepository(private val context: Context) {
      * @return Result<BalanceData> 同步结果
      */
     suspend fun syncWidget(glanceId: GlanceId, force: Boolean = false): Result<BalanceData> {
+        // 加载态起始时间：RefreshBalanceAction 在调用前刚写入 IS_LOADING = true
+        val loadingStartedAt = System.currentTimeMillis()
         val apiKey = SecureKeyStore.getApiKey(context)
         if (apiKey.isNullOrBlank()) {
             runCatching {
@@ -123,6 +163,10 @@ class WidgetSyncRepository(private val context: Context) {
         }.onFailure { err ->
             BalanceCache.markError(context, err.localizedMessage ?: "Sync Failed")
         }
+
+        // 网络快于最短可见时长时补足等待，再结束加载态（余额同样在补足后一次性呈现，
+        // 避免「同步中」与旧余额同框造成的观感割裂）
+        holdMinLoadingVisible(loadingStartedAt)
 
         runCatching {
             updateAppWidgetState(context, glanceId) { prefs ->
@@ -157,6 +201,8 @@ class WidgetSyncRepository(private val context: Context) {
      * 批量同步所有已放置在桌面的组件
      */
     suspend fun syncAllWidgets(): Result<BalanceData> {
+        // 主应用同步与 QS 磁贴都经由本方法：同样记录加载态起点，保证「同步中…」可见时长
+        val loadingStartedAt = System.currentTimeMillis()
         val manager = GlanceAppWidgetManager(context)
         val glanceIds = runCatching {
             manager.getGlanceIds(DeepSeekBalanceWidget::class.java)
@@ -187,6 +233,10 @@ class WidgetSyncRepository(private val context: Context) {
         }.onFailure { err ->
             BalanceCache.markError(context, err.localizedMessage ?: "Sync Failed")
         }
+
+        // 补足最短可见时长后再分发结果：主应用 isLoading 与本方法同步返回，
+        // 因此预览卡的「同步中…」也会随之延长到可感知的时长
+        holdMinLoadingVisible(loadingStartedAt)
 
         glanceIds.forEach { id ->
             runCatching {
