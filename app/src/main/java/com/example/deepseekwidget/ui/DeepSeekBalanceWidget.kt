@@ -90,11 +90,12 @@ private val BRAND_DOT_MIN_WIDTH = 125.dp
 /**
  * 窄尺寸下「品牌名 + 状态角标」同时显示所需的最小宽度。
  *
- * 两者并排约需 44dp（品牌名）+ 5dp（间距）+ 22dp（角标）= 71dp；窄尺寸品牌区可用宽度
- * 约为 `宽度 - 24dp 内边距 - 48dp 操作区`。宽度不足时优先保留角标、收起品牌名——
- * LOW / OFF / ERR 是状态语义，比品牌文字更需要被看到（品牌圆点仍按状态着色）。
+ * 两者并排约需 45dp（品牌名 9sp）+ 5dp（间距）+ 25dp（"LOW"/"ERR"/"OFF" 角标）= 75dp；
+ * 窄尺寸品牌区可用宽度约为 `宽度 - 24dp 内边距 - 48dp 操作区`，即 156dp 宽时约 84dp。
+ * 阈值取 156dp 而非更低值：2×2 常见宽度 143–155dp 只差几 dp，低于此会把角标挤成「…」。
+ * 宽度不足时优先保留角标、收起品牌名，品牌语义改由按状态着色的圆点承载。
  */
-private val BRAND_WITH_BADGE_MIN_WIDTH = 143.dp
+private val BRAND_NAME_WITH_BADGE_MIN_WIDTH = 156.dp
 
 class DeepSeekBalanceWidget : GlanceAppWidget() {
 
@@ -436,13 +437,13 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
         val balanceInkColor = ColorProvider(
             if (visualState.isHeroAmountDanger) R.color.status_warning else R.color.primary_ink
         )
-        // 品牌圆点：宽尺寸始终显示；窄尺寸仅在横向余量足够且没有状态角标挤占时显示
-        // （异常态由 LOW / OFF / ERR 角标承载语义，而角标本身更占横向空间）
-        val showBrandDot = !isNarrow ||
-            (statusLabel == null && size.width >= BRAND_DOT_MIN_WIDTH)
         // 品牌名与状态角标并排会超出窄尺寸的横向预算：宽度不足时收起品牌名，保住角标
         val showBrandName = !(isNarrow && statusLabel != null &&
-            size.width < BRAND_WITH_BADGE_MIN_WIDTH)
+            size.width < BRAND_NAME_WITH_BADGE_MIN_WIDTH)
+        // 圆点：宽尺寸始终显示；窄尺寸在横向余量足够时显示。
+        // 角标占用了本该给品牌名的空间时（品牌名已收起），圆点补位承担品牌语义
+        val showBrandDot = !isNarrow ||
+            (size.width >= BRAND_DOT_MIN_WIDTH && (!showBrandName || statusLabel == null))
 
         Column(
             modifier = GlanceModifier

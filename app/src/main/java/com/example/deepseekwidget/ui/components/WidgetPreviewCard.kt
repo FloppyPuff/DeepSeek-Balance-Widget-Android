@@ -155,10 +155,12 @@ fun WidgetPreviewCard(
     )
 
     val statusLabel = when (visualState.status) {
-        BalanceStatusKind.ERROR -> appStr(R.string.widget_status_err)
-        BalanceStatusKind.UNAVAILABLE -> appStr(R.string.widget_status_off)
-        BalanceStatusKind.LOW_BALANCE -> appStr(R.string.widget_status_low)
-        BalanceStatusKind.SAMPLE -> appStr(R.string.widget_status_sample)
+        // 与桌面小组件使用同一套角标文案（widget_badge_*），且跟随 WidgetLabelMode 而非应用语言；
+        // 此前用 appStr(widget_status_*) 导致「小组件英文、预览卡仍显示中文低余额」的双轨问题
+        BalanceStatusKind.ERROR -> labelContext.getString(R.string.widget_badge_err)
+        BalanceStatusKind.UNAVAILABLE -> labelContext.getString(R.string.widget_badge_off)
+        BalanceStatusKind.LOW_BALANCE -> labelContext.getString(R.string.widget_badge_low)
+        BalanceStatusKind.SAMPLE -> labelContext.getString(R.string.widget_status_sample)
         BalanceStatusKind.NORMAL -> null
     }
 
