@@ -320,13 +320,15 @@ fun WidgetPreviewCard(
                     val band = size.width * 0.42f
                     val travel = size.width + band * 2f
                     val x = -band + travel * p
+                    // 浅色卡片是白底，白色高光不可见，改用低透明度品牌蓝；深色卡片用白色
+                    val sweep = if (colors.isDark) {
+                        Color.White.copy(alpha = 0.12f)
+                    } else {
+                        colors.cobalt.copy(alpha = 0.09f)
+                    }
                     drawRect(
                         brush = Brush.linearGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.White.copy(alpha = if (colors.isDark) 0.10f else 0.32f),
-                                Color.Transparent,
-                            ),
+                            colors = listOf(Color.Transparent, sweep, Color.Transparent),
                             start = Offset(x, 0f),
                             end = Offset(x + band, size.height),
                         ),
