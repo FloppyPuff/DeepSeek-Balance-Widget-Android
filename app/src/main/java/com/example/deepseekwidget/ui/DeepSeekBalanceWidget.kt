@@ -1098,7 +1098,15 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
             modifier = GlanceModifier
                 .size(size)
                 .cornerRadius(size / 2)
-                .background(ColorProvider(R.color.widget_button_bg))
+                // 加载中不再画按钮底片：否则 12dp 的转圈会缩在一个 22dp 的浅灰圆里，
+                // 视觉上像「被包裹在内层」。去掉底片后转圈直接取代图标，读起来是同一位置的形态替换
+                .then(
+                    if (isLoading) {
+                        GlanceModifier
+                    } else {
+                        GlanceModifier.background(ColorProvider(R.color.widget_button_bg))
+                    }
+                )
                 .clickable(
                     onClick = actionRunCallback<RefreshBalanceAction>(),
                     rippleOverride = R.drawable.transparent_ripple,
@@ -1107,9 +1115,10 @@ class DeepSeekBalanceWidget : GlanceAppWidget() {
         ) {
             if (isLoading) {
                 // 加载中：Glance 内置不确定态进度圈。动画由 launcher 端原生 ProgressBar 播放，
-                // 无需逐帧 update 小组件；样式为系统转圈，RemoteViews 无法让品牌图标自转
+                // 无需逐帧 update 小组件；样式为系统转圈，RemoteViews 无法让品牌图标自转。
+                // 尺寸略大于静态图标：系统的环本身留白较多，同尺寸会显得比图标小一圈
                 CircularProgressIndicator(
-                    modifier = GlanceModifier.size(iconSize),
+                    modifier = GlanceModifier.size(iconSize + 3.dp),
                     color = ColorProvider(R.color.accent_deepseek),
                 )
             } else {
